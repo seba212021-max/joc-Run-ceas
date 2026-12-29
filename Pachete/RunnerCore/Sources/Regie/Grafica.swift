@@ -9,7 +9,7 @@ public struct Grafica: OptionSet, Sendable, Hashable {
     public static let contur = Grafica(rawValue: 4)
     /// Monede mai lucioase și o clipire la colectare.
     public static let monede = Grafica(rawValue: 8)
-    public static let toate: Grafica = [.pictograme, .praf, .contur]
+    public static let toate: Grafica = [.pictograme, .praf, .contur, .monede]
     public static let nume: [(Grafica, String)] = [(.pictograme, "pictograme"), (.praf, "praf"), (.contur, "contur"), (.monede, "monede")]
     /// Ce este pornit acum. Se schimbă numai între două scene, de pe firul principal.
     nonisolated(unsafe) public static var pornite = toate
