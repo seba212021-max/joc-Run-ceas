@@ -9,3 +9,5 @@ cursa-fara-contur|nou|20|-ecran cursa -greu 1 -bot 1 -fara contur
 cursa-fara-monede|nou|20|-ecran cursa -greu 1 -bot 1 -fara monede
 cursa-fara-paleta|nou|20|-ecran cursa -greu 1 -bot 1 -fara paleta
 cursa-veche|baza|20|-ecran cursa -greu 1 -bot 1
+cufar-cu|nou|8|-ecran cufere -cufar 1
+cufar-fara|nou|8|-ecran cufere -cufar 1 -fara cufar

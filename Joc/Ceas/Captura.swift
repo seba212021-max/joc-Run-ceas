@@ -12,8 +12,10 @@ enum Captura {
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let toate = activa && d.bool(forKey: "toate")
-    /// Deschide cufărul la nesfârșit; `-plimba 1` trece prin toate meniurile, câte unul la 0,4 s.
-    static let cufar = activa && d.bool(forKey: "cufar"), plimba = activa && d.bool(forKey: "plimba")
+    /// Deschide cufărul la nesfârșit.
+    static let cufar = activa && d.bool(forKey: "cufar")
+    /// Trece prin toate meniurile, câte unul la 0,4 s. Pe rândul lui: cu două `&&` în aceeași declarație statică, compilatorul (6.2) îi dă celei de-a doua valoarea primei.
+    static let plimba = activa && d.bool(forKey: "plimba")
     static let proba = intreg("proba")
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
@@ -55,14 +57,11 @@ enum Captura {
         while t < inca, c.faza == .alearga { s.pas(1.0 / 60); t += 1.0 / 60 }
         return true
     }
-    private static let inceput = Date()
-    /// Schimbările de ecran și cine le-a cerut, în Documents/ecrane.txt; numai la capturi.
-    static func noteaza(_ s: String) {
+    /// Scrie fiecare schimbare de ecran în Documents/ecrane.txt, ca CI-ul să vadă ce ecran a fost fotografiat.
+    static func noteaza(_ e: Ecran) {
         guard activa else { return }
-        let f = URL.documentsDirectory.appending(path: "ecrane.txt"), t = String(format: "%.2f", Date().timeIntervalSince(inceput))
-        let linie = "\(t) s \(s) | \(ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " ")) | \(Thread.callStackSymbols.dropFirst(2).prefix(6).map { $0.split(separator: " ").dropFirst(3).first.map(String.init) ?? "" }.joined(separator: " < "))\n"
-        let vechi = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
-        try? (vechi + linie).write(to: f, atomically: true, encoding: .utf8)
+        let f = URL.documentsDirectory.appending(path: "ecrane.txt"), vechi = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        try? (vechi + "\(e)\n").write(to: f, atomically: true, encoding: .utf8)
     }
     @MainActor static func pregateste(_ j: Joc) {
         guard activa else { return }

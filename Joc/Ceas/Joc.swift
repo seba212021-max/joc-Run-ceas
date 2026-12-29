@@ -28,7 +28,7 @@ final class Afisaj {
 final class Joc {
     enum Faza: Equatable { case pregateste, alearga, pauza, numara(Int), lovit(cost: Int?), rezumat }
 
-    var ecran = Ecran.acasa { didSet { if ecran != oldValue { schimbaScena(); Captura.noteaza("\(oldValue) -> \(ecran)") } } }
+    var ecran = Ecran.acasa { didSet { if ecran != oldValue { schimbaScena(); Captura.noteaza(ecran) } } }
     private(set) var faza = Faza.pregateste
     private(set) var rezumat = Progres.Rezumat()
     private(set) var insignaNoua: Insigna?

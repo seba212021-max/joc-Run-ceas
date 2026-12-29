@@ -21,7 +21,10 @@ while IFS='|' read -r nume secunde arg <&3; do
   lanseaza -captura 1 $arg; sleep "$secunde"
   lim 60 xcrun simctl io "$D" screenshot "$OUT/$nume.png" >/dev/null 2>&1 || { echo "captura $nume a eșuat"; exit 1; }
   if [ -f "$DATE/raport.json" ]; then cp "$DATE/raport.json" "$OUT/$nume.json"; echo "$nume: $(cat "$OUT/$nume.json")"; else echo "$nume"; fi
-  if [ -f "$DATE/ecrane.txt" ] && [ "$(wc -l < "$DATE/ecrane.txt")" -gt 1 ]; then echo "  mai multe ecrane la $nume:"; cut -c1-900 "$DATE/ecrane.txt" | head -12; fi
+  # pe un ecran cerut cu „-ecran X”, captura trebuie să arate X
+  C=$(sed -nE 's/.*-ecran ([a-z]+).*/\1/p' <<< "$arg"); A=$(tail -1 "$DATE/ecrane.txt" 2>/dev/null || true)
+  case "$arg" in *perf*|*tutorial*|*rebirth*) C="" ;; esac
+  [ -z "$C" ] || [ "$A" = "$C" ] || { echo "captura $nume arată ecranul „$A”, nu „$C”"; exit 1; }
 done 3< "$OUT/.lista"
 rm -f "$OUT/.lista"
 # Actualizarea: un progres avansat, salvat de joc, trebuie să rămână întreg după o instalare peste

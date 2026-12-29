@@ -30,5 +30,5 @@ Răspunsurile către utilizator sunt în română, scurte, bune de citit pe tele
 - Personaje, nume, modele, sunete originale. Fără dependențe în joc, App Groups, iCloud, Game Center, push, widget-uri.
 - Repository public: fără Apple ID, parole, certificate, profile, UDID-uri, date personale. `unelte/verifica-secrete.sh` rulează în CI și înainte de push.
 - Nu schimba `ro.zori.alergare` și `ro.zori.alergare.watchkitapp`: progresul depinde de ele. Orice câmp nou în `Progres` are valoare implicită și test de migrare.
-- Pe ceas `Int` are 32 de biți (arm64_32). La `@Observable`, câte o variabilă pe rând.
+- Pe ceas `Int` are 32 de biți (arm64_32). La `@Observable`, câte o variabilă pe rând; la fel la `static let` cu `&&` (a doua ar primi valoarea primei).
 - Deciziile se notează în `DECISIONS.md`.
