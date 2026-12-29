@@ -170,7 +170,7 @@ public final class Partida: Spectacol {
         // camera nu vede nimic la mai mult de 2 m în spatele jucătorului
         let i0 = Int(((s - 2) / 20).rounded(.down))
         for i in i0..<(i0 + 6) {
-            let z = Double(i) * 20 - s, h = (i &* 2654435761) >> 7 & 0xFFFF
+            let z = Double(i) * 20 - s, h = Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 7 & 0xFFFF)
             let aproape = z < (c.hot.activ || c.sef.activ ? 3 : [2, 8, 14][calitate])
             if c.inBonus { pune(aproape ? m.bonus[h % 3] : m.bonusD[h % 3], Loc(V3(0, 0, -Float(z)))) } else {
                 let v = h % 3 + (Int((Double(i) * 20 / Reglaje.punctControl).rounded(.down)) & 1) * 3
