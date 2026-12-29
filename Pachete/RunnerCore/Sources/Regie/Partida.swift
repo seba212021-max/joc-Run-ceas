@@ -302,6 +302,10 @@ public final class Partida: Spectacol {
                 if p.stare <= 0 { continue }
                 if p.stare < 1, d < 60 { pune(m.tinta, Loc(V3(x, 0.02, z - 0.6))) }
                 if o.model == 3 { loc.rot = Q4(euler: V3(y * 0.4, y * 0.3, 0)) }
+                if o.model == 8 {       // aruncat de hoț: iese repede din dreptul scorului, se rotește și aterizează la aceeași clipă
+                    let f = 1 - Float(p.stare); loc.poz.y = 11 * f * f; loc.rot = Q4(euler: V3(f * 1.6, 0, f * 1.1 * (o.banda == 0 ? 1 : -1)))
+                    loc.scara = V3(repeating: min(1, 0.35 + Float(p.stare) * 3))
+                }
             } else if o.miscare == .ritm {
                 if o.fel == .plin, m.plinRitm >= 0 { idx = m.plinRitm }
                 if p.stare == 0 { loc.scara = V3(1, 0.07, 1); lat = 0 }
@@ -313,7 +317,7 @@ public final class Partida: Spectacol {
                 loc.poz.y += 0.12 * sin(timp * 6); loc.scara = V3(o.directie < 0 ? 1 : -1, 1, l / 6); lat = 0
             }
             pune(idx, loc, departe: d)
-            if lat > 0 { umbra(x, z - min(2.2, l / 2), lat, lung, y) }
+            if lat > 0 { umbra(x, z - min(2.2, l / 2), lat, lung, min(y, loc.poz.y)) }
         }
     }
     @inline(__always) private func k0(_ k: Float) -> Double { Double(k) + 5 }
