@@ -1,0 +1,106 @@
+name: Joc
+on:
+  push:
+    branches: ['claude/**', main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: joc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: unelte/verifica-secrete.sh --proba && unelte/verifica-secrete.sh
+
+  modele:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: unelte/modele.sh }
+      - run: pip install -q bpy==5.3.1 && unelte/modele.sh && du -sh Joc/Resurse
+      - uses: actions/upload-artifact@v4
+        with: { name: resurse, path: Joc/Resurse }
+
+  logica:
+    needs: modele
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: resurse, path: Joc/Resurse }
+      - run: swift test --parallel
+        working-directory: Pachete/RunnerCore
+        env: { JOC_MODELE: "${{ github.workspace }}/Joc/Resurse/Modele" }
+
+  trasee:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: 10.000 de trasee pe lume, la toate vitezele
+        run: unelte/trasee.sh 10000
+
+  apple:
+    needs: [secrete, modele]
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: resurse, path: Joc/Resurse }
+      - name: Build pentru simulator
+        run: |
+          set -o pipefail; mkdir -p rezultate
+          xcodebuild -project Joc/Joc.xcodeproj -scheme JocCeas -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | tee sim.log | grep -E 'error:|\*\*' || { tail -60 sim.log; exit 1; }
+      - name: Build pentru dispozitiv, nesemnat, și IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project Joc/Joc.xcodeproj -scheme JocTelefon -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/dev CODE_SIGNING_ALLOWED=NO build 2>&1 | tee dev.log | grep -E 'error:|\*\*' || { tail -60 dev.log; exit 1; }
+          mkdir -p build/ipa/Payload && cp -R build/dev/Build/Products/Release-iphoneos/JocTelefon.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../../JocCeas.ipa Payload)
+          W=build/ipa/Payload/JocTelefon.app/Watch/JocCeas.app
+          { test -f $W/JocCeas; file $W/JocCeas | sed 's/^.*Payload/Payload/'; ls $W/Resurse/Modele | wc -l; du -sh $W; ls -l JocCeas.ipa; } | tee rezultate/ipa.txt
+          ! unzip -l JocCeas.ipa | grep -i mobileprovision
+      - name: Series 10, 46 mm, în simulator
+        timeout-minutes: 30
+        run: unelte/simulator.sh build/sim/Build/Products/Release-watchsimulator/JocCeas.app rezultate
+      - name: Pachetul pentru PC
+        if: always()
+        run: |
+          mkdir -p pachet; test -f JocCeas.ipa && mv JocCeas.ipa pachet/
+          git archive --format=zip -o pachet/Proiect.zip HEAD && zip -qr pachet/Proiect.zip Joc/Resurse
+          (cd pachet && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cp sim.log dev.log rezultate/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pachet, path: pachet }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rezultate, path: rezultate }
+
+  # Capturile și build-ul curent stau într-un pre-release care se rescrie; versiunile adevărate se publică doar cu [lansare] în mesajul commitului.
+  publicare:
+    needs: [apple, logica, trasee]
+    if: ${{ !cancelled() && needs.apple.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", MESAJ: "${{ github.event.head_commit.message }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pachet, path: pachet }
+      - uses: actions/download-artifact@v4
+        with: { name: rezultate, path: rezultate }
+      - run: |
+          (cd pachet && sha256sum -c SHA256SUMS.txt)
+          gh release delete lucru --cleanup-tag -y 2>/dev/null || true
+          find rezultate -size 0 -delete
+          gh release create lucru pachet/* rezultate/* --target "$GITHUB_SHA" --prerelease --latest=false --title "În lucru" --notes "Build-ul și capturile ultimei rulări. Nu este o versiune terminată."
+      - if: ${{ contains(github.event.head_commit.message, '[lansare]') && needs.apple.result == 'success' && needs.logica.result == 'success' && needs.trasee.result == 'success' }}
+        run: |
+          gh release create "zori-$GITHUB_RUN_NUMBER" pachet/* rezultate/*.png rezultate/*.json --target "$GITHUB_SHA" --latest --title "Zori – build $GITHUB_RUN_NUMBER" --notes "$(printf '%s\n\nBuild nesemnat (iPhone + Apple Watch). 60 fps: neverificat pe ceas. Pașii de instalare sunt în README.' "$(printf %s "$MESAJ" | head -1 | sed 's/\[lansare\]//')")"
