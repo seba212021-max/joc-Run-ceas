@@ -38,6 +38,19 @@ def particule():
     return m
 
 
+PRAF = ["#F4EEDF", "#A99CFF", "#FFF0C8", "#E6CDA2", "#F2BE8A", "#FFFFFF", "#E08E74", "#F0E4B0", "#FFF2FA", "#CDD5FF"]      # culoarea drumului din fiecare lume, mai deschisă
+
+
+def praf(lume):
+    """Discuri moi, cu fața la cameră: 0–15 praf, 16–21 fum. Transparența scade spre margine."""
+    m = Model("", [(0, 0, 0)] * 22)
+    for i in range(22):
+        c, a = (PRAF[lume], .62) if i < 16 else ("#4B4658", .72); b = len(m.v)
+        m.strung((0, 0, 0), [(1, 0), (.45, .0001), (0, .0002)], c, n=7, rot=(-90, 0, 0), os=i, capace=False, unghi=80)
+        m.m[b:] = [(0.0, 0.0) if (r := math.hypot(v[0], v[1])) > .9 else (a * 1.0 if r > .3 else a * 1.55, 0.0) for v in m.v[b:]]
+    return m
+
+
 def confeti():
     m = Model("", [(0, 0, 0)] * 40)
     for i in range(40): m.cutie((0, 0, 0), (1, .08, .6), ["#FF3B5C", "#FFD21F", "#2FA8FF", "#3DDC6B", "#B45CFF"][i % 5], r=0, os=i, lumina=.7)
@@ -352,6 +365,7 @@ def lista():
          ("cheie", cheie, (), j), ("diamant", diamant, (), j), ("portal", portal, (), dict(j, det=.7)), ("bomba", bomba, ("#E0243C",), j), ("bomba_albastra", bomba, ("#2F8CFF", True), j), ("tinta", tinta, (), f), ("sef_jos", sef_jos, (), f), ("sef_inalt", sef_inalt, (), f), ("sef_plin", sef_plin, (), j),
          ("avion", avion, (), dict(j, det=.75)), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.5)),
          ("o_jos_8", hot_jos, (), dict(raze=32, fix=True)), ("o_plin_8", hot_plin, (), dict(raze=32, fix=True)), ("o_inalt_8", hot_inalt, (), dict(raze=32, fix=True)), ("punct", arc_punct, (), dict(raze=32, fix=True))]
+    r += [(f"praf_{i}", praf, (i,), f) for i in range(10)]
     for v in range(3):
         r += [(f"bonus_{v}", drum_bonus, (v,), dict(raze=32, sol=False, fix=True, det=.75)), (f"bonus_{v}_d", drum_bonus, (v,), dict(raze=24, sol=False, det=.5, fix=True))]
     r.append(("cer_bonus", cer, ("#8A5BFF", "#FF9BE0", "#FFE3B0"), dict(coace=False, det=.6)))

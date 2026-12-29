@@ -44,7 +44,7 @@ public final class Vitrina: Spectacol {
                 piese.append(Piesa(model: m, f: f, p: p, centru: (e.minim + e.maxim) / 2, marime: e.maxim - e.minim, lucru: s.santiere[f][p]))
             }
         }
-        for n in [nume, "confeti", "particule", "umbre"] { cadru.grupuri.append(Grup(model: k[n], oase: ContiguousArray(repeating: .ascuns, count: k[n] >= 0 ? k.intrari[k[n]].model.oase.count : 1), vizibil: false)) }
+        for n in [nume, "confeti", "particule", "umbre", "praf_\(s.lume.rawValue)"] { cadru.grupuri.append(Grup(model: k[n], oase: ContiguousArray(repeating: .ascuns, count: k[n] >= 0 ? k.intrari[k[n]].model.oase.count : 1), vizibil: false)) }
         cadru.atmosfera = Teme.atmosfera(s.lume); cadru.atmosfera.curba = SIMD2(0, -0.0006)
         pas(0)
     }
@@ -56,6 +56,7 @@ public final class Vitrina: Spectacol {
         r.append(Resurse.Cerere(nume: "schela", strat: .obisnuit, copii: 12))
         for n in ["p\(s.personaj)_\(s.costum)", "confeti", "particule"] { r.append(Resurse.Cerere(nume: n, strat: .obisnuit, copii: 0)) }
         r.append(Resurse.Cerere(nume: "umbre", strat: .transparent, copii: 0))
+        if Grafica.are(.praf) { r.append(Resurse.Cerere(nume: "praf_\(s.lume.rawValue)", strat: .transparent, copii: 0)) }
         return r
     }
 
@@ -130,6 +131,6 @@ public final class Vitrina: Spectacol {
         animator.scrie(&cadru.grupuri[0].oase, loc: Loc(pozitie + V3(0, salt, 0), euler: V3(0, yaw, 0)))
         cadru.grupuri[3].vizibil = !laParte
         cadru.grupuri[3].oase[0] = Loc(pozitie + V3(0, 0.03, 0), .unu, V3(0.62, 1, 0.5))
-        confeti.pas(dt, inapoi: 0, in: &cadru.grupuri[1]); praf.pas(dt, inapoi: 0, in: &cadru.grupuri[2])
+        confeti.pas(dt, inapoi: 0, in: &cadru.grupuri, 1); praf.pas(dt, inapoi: 0, in: &cadru.grupuri, 2, moale: 4)
     }
 }

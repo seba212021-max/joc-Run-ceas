@@ -1,6 +1,9 @@
 import Foundation
+import Regie
 import RunnerCore
 
+// FARA=praf,contur unealta … : aceeași comandă, fără îmbunătățirile numite
+if let f = ProcessInfo.processInfo.environment["FARA"] { Grafica.faraCele(f) }
 let arg = CommandLine.arguments
 switch arg.count > 1 ? arg[1] : "" {
 case "trasee":      // unealta trasee <câte> [lumea]

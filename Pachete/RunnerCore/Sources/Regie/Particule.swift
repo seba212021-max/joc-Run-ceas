@@ -1,7 +1,7 @@
 import Foundation
 import RunnerCore
 
-/// Efectele mici, toate într-un singur draw call. Locurile sunt împărțite pe culori: praf, scântei, foc, fum.
+/// Efectele mici. Locurile sunt împărțite pe culori: praf, scântei, foc, fum. Praful și fumul au și un model moale, transparent („praf_<lume>”).
 struct Particule {
     enum Fel { case praf, scanteie, foc, fum }
     private struct P { var poz = V3.zero, vit = V3.zero, rot = V3.zero, viata: Float = 0, total: Float = 1, marime: Float = 0, greutate: Float = 0, creste: Float = 0 }
@@ -32,13 +32,16 @@ struct Particule {
     }
 
     /// `inapoi` = cât a înaintat lumea în acest cadru.
-    mutating func pas(_ dt: Float, inapoi: Float, in g: inout Grup) {
-        var vreuna = false
+    mutating func pas(_ dt: Float, inapoi: Float, in g: inout ContiguousArray<Grup>, _ tare: Int, moale: Int = -1) {
+        let cuMoale = moale >= 0 && g[moale].model >= 0
+        var vreuna = false, vreunaMoale = false
         for i in p.indices {
             guard p[i].viata > 0 else { continue }
             p[i].viata -= dt
-            if p[i].viata <= 0 { g.oase[i] = .ascuns; continue }
-            vreuna = true
+            // osul din modelul moale: 0–15 praful, 16–21 fumul
+            let os = !cuMoale ? -1 : i < 16 ? i : i >= 42 ? i - 26 : -1
+            if p[i].viata <= 0 { if os >= 0 { g[moale].oase[os] = .ascuns } else { g[tare].oase[i] = .ascuns }; continue }
+            if os >= 0 { vreunaMoale = true } else { vreuna = true }
             p[i].vit.y -= p[i].greutate * dt
             p[i].poz += p[i].vit * dt; p[i].poz.z += inapoi
             if p[i].poz.y < 0.04, p[i].greutate > 0 { p[i].poz.y = 0.04; p[i].vit *= 0.4 }
@@ -46,8 +49,9 @@ struct Particule {
             let langa = i >= 32 && !confeti ? limita((1 - p[i].poz.z) / 7, 0.12, 1) : 1
             let f = p[i].viata / p[i].total, s = langa * p[i].marime * (p[i].creste > 0 ? (1 + p[i].creste * (1 - f)) * min(1, f * 2.2) : min(1, f * 1.8))
             if confeti { p[i].rot += V3(5, 7, 3) * dt; p[i].vit.x *= 1 - dt * 1.5; p[i].vit.z *= 1 - dt * 1.5; p[i].vit.y = max(p[i].vit.y, -2.2) }
-            g.oase[i] = Loc(p[i].poz, confeti ? Q4(euler: p[i].rot) : .unu, V3(repeating: s))
+            if os >= 0 { let k: Float = i < 16 ? 1.9 : 1.35; g[moale].oase[os] = Loc(p[i].poz + V3(0, s * k * 0.45, 0), .unu, V3(repeating: s * k)); continue }
+            g[tare].oase[i] = Loc(p[i].poz, confeti ? Q4(euler: p[i].rot) : .unu, V3(repeating: s))
         }
-        g.vizibil = vreuna
+        g[tare].vizibil = vreuna; if cuMoale { g[moale].vizibil = vreunaMoale }
     }
 }
