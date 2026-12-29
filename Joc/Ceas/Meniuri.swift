@@ -295,20 +295,24 @@ struct CufarDeschis: View {
     @Environment(\.accessibilityReduceMotion) private var linistit
     private var animat: Bool { Grafica.pornite.contains(.cufar) }
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 7) {
             ZStack {
                 if animat { Circle().fill(RadialGradient(colors: [Lux.aur.opacity(0.55), .clear], center: .center, startRadius: 4, endRadius: 66)).frame(width: 132, height: 132).scaleEffect(deschis ? 1 : 0.2).opacity(deschis ? 1 : 0).padding(-24) }
                 if Grafica.pornite.contains(.pictograme) {
                     Desen(c.desen + "_deschis", 84).opacity(deschis ? 1 : 0).scaleEffect(deschis ? 1 : 0.8)
                     Desen(c.desen, 74).rotationEffect(.degrees(scutura ? 5 : -5), anchor: .bottom).opacity(deschis ? 0 : 1)
                 } else { Image(systemName: "shippingbox.fill").font(.system(size: 54)).foregroundStyle(Lux.auriu) }
-            }.frame(height: 84)
+            }.frame(height: 80)
             Group {
                 Text("Ai găsit").font(.lux(17, .bold)).foregroundStyle(.white)
-                VStack(alignment: .leading, spacing: 5) { if r.aur > 0 { Pret(fel: .aur, n: r.aur, m: 21, plus: true) }; if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: 21, plus: true) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: 21, plus: true) }; if r.fragmente > 0 { Pret(fel: .fragment, n: r.fragmente, m: 21, plus: true) } }
+                // aurul singur, restul pe un rând: încap toate patru premiile și butonul
+                if r.aur > 0 { Pret(fel: .aur, n: r.aur, m: 23, plus: true) }
+                if r.diamante + r.chei + r.fragmente > 0 {
+                    HStack(spacing: 10) { if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: 17, plus: true) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: 17, plus: true) }; if r.fragmente > 0 { Pret(fel: .fragment, n: r.fragmente, m: 17, plus: true) } }
+                }
             }.opacity(deschis ? 1 : 0).offset(y: deschis ? 0 : 10)
-            Button(action: gata) { Text("Super!").font(.lux(16, .bold)).frame(width: 140, height: 44) }.buttonStyle(ButonAuriu()).principal()
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea())
+            Button(action: gata) { Text("Super!").font(.lux(16, .bold)).frame(width: 140, height: 44) }.buttonStyle(ButonAuriu()).principal().padding(.top, 3)
+        }.padding(.top, 8).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal).ignoresSafeArea()
         .task {
             guard animat, !linistit else { deschis = true; return }
             withAnimation(.easeInOut(duration: 0.09).repeatCount(5, autoreverses: true)) { scutura = true }
@@ -345,7 +349,7 @@ struct Cufere: View {
                 CufarDeschis(r: r, c: c) { joc.apasa(); castig = nil }.transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }.animation(.spring(duration: 0.3), value: castig?.0)
-        .task { while Captura.cufar > 0, !Task.isCancelled { castig = (Recompensa(aur: 1250, diamante: 12, chei: 1), .zilnic); if Captura.cufar == 2 { return }; try? await Task.sleep(for: .seconds(2)); castig = nil; try? await Task.sleep(for: .seconds(0.6)) } }
+        .task { while Captura.cufar > 0, !Task.isCancelled { castig = (Recompensa(aur: 48_600, diamante: 12, chei: 1, fragmente: 14), .zilnic); if Captura.cufar == 2 { return }; try? await Task.sleep(for: .seconds(2)); castig = nil; try? await Task.sleep(for: .seconds(0.6)) } }
     }
     @ViewBuilder private func eticheta(_ c: Cufar, _ da: Bool, _ p: Progres, _ auriu: Bool) -> some View {
         switch c {
