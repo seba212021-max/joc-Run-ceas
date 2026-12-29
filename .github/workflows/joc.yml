@@ -115,7 +115,8 @@ jobs:
           (cd pachet && sha256sum -c SHA256SUMS.txt)
           gh release delete lucru --cleanup-tag -y 2>/dev/null || true
           find rezultate -size 0 -delete
-          gh release create lucru pachet/* rezultate/* --target "$GITHUB_SHA" --prerelease --latest=false --title "În lucru" --notes "Build-ul și capturile ultimei rulări. Nu este o versiune terminată."
+          # fără --target: GitHub refuză (403) un commit cu workflow schimbat care nu mai este în vârful ramurii
+          gh release create lucru pachet/* rezultate/* --prerelease --latest=false --title "În lucru" --notes "Build-ul și capturile rulării pentru commitul $GITHUB_SHA. Nu este o versiune terminată."
       - if: ${{ contains(github.event.head_commit.message, '[lansare]') && needs.apple.result == 'success' && needs.logica.result == 'success' && needs.trasee.result == 'success' && needs.buget.result == 'success' }}
         run: |
           gh release create "zori-$GITHUB_RUN_NUMBER" pachet/* rezultate/*.png rezultate/*.json --target "$GITHUB_SHA" --latest --title "Zori – build $GITHUB_RUN_NUMBER" --notes "$(printf '%s\n\nBuild nesemnat (iPhone + Apple Watch). 60 fps: neverificat pe ceas. Pașii de instalare sunt în README.' "$(printf %s "$MESAJ" | head -1 | sed 's/\[lansare\]//')")"
