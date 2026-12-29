@@ -1,0 +1,201 @@
+import Regie
+import SceneKit
+import simd
+
+/// Desenează un `Cadru` cu SceneKit. Toate nodurile se creează la încărcare; în cursă doar se mută, se arată sau se ascund.
+final class RandareSceneKit: GameRenderer {
+    let scena = SCNScene()
+    let camera = SCNNode()
+    private var catalog = Catalog()
+    private var noduri: [[SCNNode]] = []
+    private var folosite: [Int] = [], aratate: [Int] = []
+    private struct Mobil { var nod: SCNNode; var oase: [SCNNode]; var vizibil = false }
+    private var mobile: [Int: Mobil] = [:]
+    private var materiale: [SCNMaterial] = []
+    private var radacina = SCNNode()
+    private var atmosferaVeche: Atmosfera?
+    private(set) var desene = 0
+
+    init() {
+        let c = SCNCamera()
+        c.zNear = 0.25; c.zFar = 260; c.fieldOfView = 60; c.projectionDirection = .vertical
+        c.wantsHDR = false; c.wantsDepthOfField = false; c.motionBlurIntensity = 0
+        camera.camera = c
+        scena.rootNode.addChildNode(camera); scena.rootNode.addChildNode(radacina)
+        scena.lightingEnvironment.contents = nil
+        for (strat, contur) in [(Strat.cer, false), (.drum, false), (.groapa, false), (.obisnuit, false), (.transparent, false), (.obisnuit, true)] { materiale.append(Self.material(strat, contur)) }
+    }
+
+    // MARK: Shaderele
+
+    /// Toată lumina se calculează pe vârfuri: curbura lumii, cerul, soarele, luciul, conturul și ceața. Pixelii doar interpolează.
+    private static let argumente = """
+    #pragma arguments
+    float4 u_curba;
+    float4 u_ceata;
+    float4 u_soare;
+    float4 u_sus;
+    float4 u_jos;
+    float4 u_cul;
+    #pragma varyings
+    float4 zc;
+    #pragma body
+
+    """
+    private static func geometrie(_ s: Strat, _ contur: Bool) -> String {
+        let inceput = argumente + """
+        float4 zv = scn_node.modelViewTransform * _geometry.position;
+        float zd = max(0.0, -zv.z - u_curba.z);
+        float zad = -zv.z;
+        float4 zm = _geometry.color;
+
+        """
+        let sfarsit = """
+
+        zv.x += u_curba.x * zd * zd;
+        zv.y += u_curba.y * zd * zd;
+        _geometry.position = scn_node.inverseModelViewTransform * zv;
+        """
+        switch s {
+        case .cer: return argumente + "out.zc = float4(_geometry.color.rgb, 1.0);"
+        case .transparent: return inceput + "out.zc = float4(zm.rgb * zm.a, zm.a);" + sfarsit
+        default:
+            return inceput + """
+            float4 zw = scn_node.modelTransform * _geometry.position;
+            float3 zn = normalize((scn_node.modelTransform * float4(_geometry.normal, 0.0)).xyz);
+            float3 ze = normalize(scn_frame.inverseViewTransform[3].xyz - zw.xyz);
+            float za = zm.a * 255.0;
+            float zlum = za > 127.5 ? (za - 128.0) / 127.0 : 0.0;
+            float zluc = za > 127.5 ? 0.3 : za / 127.0;
+            float3 zl = mix(u_jos.rgb, u_sus.rgb, zn.y * 0.5 + 0.5) + u_cul.rgb * smoothstep(0.38, 0.82, dot(zn, u_soare.xyz) * 0.5 + 0.5);
+            float3 zr = zm.rgb * zl;
+            float zs = max(0.0, dot(zn, normalize(u_soare.xyz + ze)));
+            zr += u_cul.rgb * (pow(zs, 28.0) * zluc * 0.85);
+            float zo = 1.0 - max(0.0, dot(zn, ze));
+            zr += u_sus.rgb * (zo * zo * zo * \(contur ? "0.7" : "u_curba.w")) * (0.35 + 0.65 * zm.rgb);
+            zr = mix(zr, zm.rgb * 1.06, zlum);
+            float zf = clamp((zad - u_ceata.w) * u_soare.w, 0.0, 1.0);
+            zf = zf * zf * (3.0 - 2.0 * zf);
+            out.zc = float4(clamp(mix(zr, u_ceata.rgb, zf), 0.0, 1.0), 1.0);
+            """ + sfarsit
+        }
+    }
+
+    private static func material(_ s: Strat, _ contur: Bool) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = UIColor.white
+        m.isDoubleSided = false
+        m.shaderModifiers = [.geometry: geometrie(s, contur), .fragment: "#pragma varyings\nfloat4 zc;\n#pragma body\n_output.color = in.zc;"]
+        switch s {
+        case .cer, .groapa: m.readsFromDepthBuffer = false; m.writesToDepthBuffer = false
+        case .transparent: m.writesToDepthBuffer = false; m.blendMode = .alpha; m.transparencyMode = .aOne; m.transparency = 0.999
+        default: break
+        }
+        return m
+    }
+    private func materialul(_ e: Catalog.Intrare) -> SCNMaterial {
+        switch e.strat { case .cer: materiale[0]; case .drum: materiale[1]; case .groapa: materiale[2]; case .transparent: materiale[4]; case .obisnuit: e.nume.hasPrefix("p") && e.copii == 0 ? materiale[5] : materiale[3] }
+    }
+
+    // MARK: Încărcarea
+
+    func incarca(_ c: Catalog) {
+        radacina.removeFromParentNode(); radacina = SCNNode()
+        noduri = []; mobile = [:]; catalog = c; atmosferaVeche = nil
+        for (i, e) in c.intrari.enumerated() {
+            let g = Self.geometrie(e.model), ordine = [Strat.cer: -30, .drum: -20, .groapa: -10, .obisnuit: 0, .transparent: 10][e.strat]!
+            g.materials = [materialul(e)]
+            if e.copii > 0 {
+                noduri.append((0..<e.copii).map { _ in
+                    let n = SCNNode(geometry: g); n.isHidden = true; n.renderingOrder = ordine; n.castsShadow = false; radacina.addChildNode(n); return n
+                })
+            } else {
+                noduri.append([])
+                let oase = e.model.oase.map { _ in SCNNode() }, n = SCNNode()
+                for o in oase { n.addChildNode(o) }
+                n.addChildNode(Self.cuOase(g, e.model, oase)); n.renderingOrder = ordine; n.childNodes.last!.renderingOrder = ordine
+                n.isHidden = true; radacina.addChildNode(n)
+                mobile[i] = Mobil(nod: n, oase: oase)
+            }
+        }
+        folosite = [Int](repeating: 0, count: c.intrari.count); aratate = folosite
+        scena.rootNode.addChildNode(radacina)
+    }
+
+    private static func geometrie(_ m: ModelZM) -> SCNGeometry {
+        let d = m.desfacut(), pas = 10 * 4
+        var v = [Float](); v.reserveCapacity(m.varfuri * 10)
+        for i in 0..<m.varfuri { for k in 0..<3 { v.append(d.pozitii[i * 3 + k]) }; for k in 0..<3 { v.append(d.normale[i * 3 + k]) }; for k in 0..<4 { v.append(d.culori[i * 4 + k]) } }
+        let date = v.withUnsafeBufferPointer { Data(buffer: $0) }
+        func sursa(_ s: SCNGeometrySource.Semantic, _ n: Int, _ o: Int) -> SCNGeometrySource {
+            SCNGeometrySource(data: date, semantic: s, vectorCount: m.varfuri, usesFloatComponents: true, componentsPerVector: n, bytesPerComponent: 4, dataOffset: o * 4, dataStride: pas)
+        }
+        let g = SCNGeometry(sources: [sursa(.vertex, 3, 0), sursa(.normal, 3, 3), sursa(.color, 4, 6)], elements: [SCNGeometryElement(indices: d.indici, primitiveType: .triangles)])
+        // ce se vede hotărăște regia; lumea curbată ar păcăli eliminarea automată
+        g.boundingBox = (SCNVector3(-300, -300, -300), SCNVector3(300, 300, 300))
+        return g
+    }
+
+    private static func cuOase(_ g: SCNGeometry, _ m: ModelZM, _ oase: [SCNNode]) -> SCNNode {
+        let d = m.desfacut()
+        var pondere = [Float](), index = [UInt16]()
+        for i in 0..<m.varfuri { pondere += [1, 0, 0, 0]; index += [UInt16(d.oase[i]), 0, 0, 0] }
+        let p = SCNGeometrySource(data: pondere.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneWeights, vectorCount: m.varfuri, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
+        let x = SCNGeometrySource(data: index.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .boneIndices, vectorCount: m.varfuri, usesFloatComponents: false, componentsPerVector: 4, bytesPerComponent: 2, dataOffset: 0, dataStride: 8)
+        let inverse = m.oase.map { NSValue(scnMatrix4: SCNMatrix4MakeTranslation(-$0.x, -$0.y, -$0.z)) }
+        let n = SCNNode(geometry: g)
+        n.skinner = SCNSkinner(baseGeometry: g, bones: oase, boneInverseBindTransforms: inverse, boneWeights: p, boneIndices: x)
+        return n
+    }
+
+    // MARK: Fiecare cadru
+
+    @inline(__always) private static func matrice(_ l: Loc) -> simd_float4x4 {
+        var m = simd_float4x4(simd_quatf(vector: l.rot))
+        m.columns.0 *= l.scara.x; m.columns.1 *= l.scara.y; m.columns.2 *= l.scara.z
+        m.columns.3 = simd_float4(l.poz, 1)
+        return m
+    }
+
+    func aplica(_ c: Cadru) {
+        for i in folosite.indices { folosite[i] = 0 }
+        desene = c.instante.count
+        for x in c.instante {
+            let k = folosite[x.model]
+            guard k < noduri[x.model].count else { continue }
+            let n = noduri[x.model][k]
+            n.simdTransform = Self.matrice(x.loc)
+            if k >= aratate[x.model] { n.isHidden = false }
+            folosite[x.model] = k + 1
+        }
+        for i in folosite.indices {
+            if folosite[i] < aratate[i] { for k in folosite[i]..<aratate[i] { noduri[i][k].isHidden = true } }
+            aratate[i] = folosite[i]
+        }
+        for g in c.grupuri {
+            guard var m = mobile[g.model] else { continue }
+            if m.vizibil != g.vizibil { m.vizibil = g.vizibil; m.nod.isHidden = !g.vizibil; mobile[g.model] = m }
+            guard g.vizibil else { continue }
+            desene += 1
+            for i in m.oase.indices { m.oase[i].simdTransform = Self.matrice(g.oase[i]) }
+        }
+        let f = simd_normalize(c.tinta - c.ochi), d = simd_normalize(simd_cross(f, simd_float3(0, 1, 0))), s = simd_cross(d, f), (sn, cs) = (sin(c.ruliu), cos(c.ruliu))
+        camera.simdTransform = simd_float4x4(simd_float4(d * cs + s * sn, 0), simd_float4(s * cs - d * sn, 0), simd_float4(-f, 0), simd_float4(c.ochi, 1))
+        camera.camera!.fieldOfView = CGFloat(c.unghi)
+        atmosfera(c.atmosfera)
+    }
+
+    private func atmosfera(_ a: Atmosfera) {
+        // curbura se schimbă încet; materialele se ating doar când diferența s-ar vedea
+        if let v = atmosferaVeche, abs(v.curba.x - a.curba.x) < 0.000004, v.ceata == a.ceata { return }
+        let noua = atmosferaVeche?.ceata != a.ceata
+        atmosferaVeche = a
+        func pune(_ k: String, _ x: SIMD4<Float>) { let v = NSValue(scnVector4: SCNVector4(x.x, x.y, x.z, x.w)); for m in materiale { m.setValue(v, forKey: k) } }
+        pune("u_curba", SIMD4(a.curba.x, a.curba.y, 0, a.contur))
+        guard noua else { return }
+        pune("u_ceata", SIMD4(a.ceata, a.ceataDeLa)); pune("u_soare", SIMD4(simd_normalize(a.directieSoare), 1 / (a.ceataPanaLa - a.ceataDeLa)))
+        pune("u_sus", SIMD4(a.sus, 1)); pune("u_jos", SIMD4(a.jos, 1)); pune("u_cul", SIMD4(a.soare, 1))
+        scena.background.contents = UIColor(red: CGFloat(a.ceata.x), green: CGFloat(a.ceata.y), blue: CGFloat(a.ceata.z), alpha: 1)
+    }
+}

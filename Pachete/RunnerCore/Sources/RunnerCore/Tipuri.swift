@@ -23,9 +23,6 @@ public enum Lume: Int, CaseIterable, Codable, Sendable {
     public var nume: String {
         ["Cartierul", "Orașul neon", "Insula", "Pădurea", "Canionul", "Arctica", "Vulcanul", "Templul din junglă", "Orașul din nori", "Stația spațială"][rawValue]
     }
-    public var cladire: String {
-        ["Casa cu atelier", "Sala de jocuri", "Farul", "Casa din copac", "Gara veche", "Cabana cu observator", "Forja", "Templul restaurat", "Moara zburătoare", "Cupola orbitală"][rawValue]
-    }
     public var sef: String {
         ["Dirijabilul", "Tramvaiul-robot", "Submarinul", "Ferăstrăul", "Locomotiva", "Plugul de zăpadă", "Forja mobilă", "Idolul de piatră", "Elicopterul", "Racheta"][rawValue]
     }

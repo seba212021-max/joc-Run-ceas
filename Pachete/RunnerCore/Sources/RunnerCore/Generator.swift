@@ -32,7 +32,9 @@ public struct Generator: Sendable {
 
     /// Dificultatea crește cu distanța, apoi puțin cu lumea și cu prestigiul.
     func dificultate(_ z: Double) -> Double {
-        min(1, max(0, z) / Reglaje.distantaRitmGreu + Double(lume.rawValue) * 0.012 + greutate * 0.18)
+        // primele minute cresc repede, apoi încet până la viteza maximă
+        let z = max(0, z), f = z < 3000 ? 0.62 * z / 3000 : 0.62 + 0.38 * (z - 3000) / (Reglaje.distantaMaxim - 3000)
+        return min(1, f + Double(lume.rawValue) * 0.012 + greutate * 0.12)
     }
     func ritm(_ z: Double) -> Double {
         let d = dificultate(z)

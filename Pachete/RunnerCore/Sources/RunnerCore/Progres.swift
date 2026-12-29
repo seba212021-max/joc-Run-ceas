@@ -1,9 +1,11 @@
 /// Tot ce ține minte jocul între curse. Fiecare modificare trece prin funcțiile de aici.
 public struct Progres: Codable, Equatable, Sendable {
-    public static let versiune = 2
+    public static let versiune = 3
 
     public var aur = 0, diamante = 0, chei = 2, fragmente = 0
-    public var cladiri = [[Int]](repeating: [Int](repeating: 0, count: Economie.parti), count: 10)
+    /// Nivelul fiecărei părți, pentru fiecare facilitate, și când se termină lucrarea începută (0 = nu se lucrează).
+    public var cladiri = Facilitate.toate.map { [Int](repeating: 0, count: $0.parti.count) }
+    public var santiere = Facilitate.toate.map { [Double](repeating: 0, count: $0.parti.count) }
     /// Câte lumi și personaje sunt deschise.
     public var lumi = 1, personaje = 1
     public var prestigiu = 0
@@ -19,8 +21,7 @@ public struct Progres: Codable, Equatable, Sendable {
     public var ziCufar = 0, ziProvocare = 0
     public var curse = 0, total = [Int](repeating: 0, count: Contor.allCases.count)
     public var tutorialFacut = false
-    public var legendare = false
-    public var setari = Setari()
+        public var setari = Setari()
 
     public struct Setari: Codable, Equatable, Sendable {
         public var sunet = true, muzica = true, vibratii = true, coroana = false
@@ -45,12 +46,12 @@ public struct Progres: Codable, Equatable, Sendable {
         let c = try d.container(keyedBy: CodingKeys.self)
         func ia<T: Decodable>(_ k: CodingKeys, _ v: inout T) throws { if let x = try c.decodeIfPresent(T.self, forKey: k) { v = x } }
         try ia(.aur, &aur); try ia(.diamante, &diamante); try ia(.chei, &chei); try ia(.fragmente, &fragmente)
-        try ia(.cladiri, &cladiri); try ia(.lumi, &lumi); try ia(.personaje, &personaje); try ia(.prestigiu, &prestigiu)
+        try ia(.cladiri, &cladiri); try ia(.santiere, &santiere); try ia(.lumi, &lumi); try ia(.personaje, &personaje); try ia(.prestigiu, &prestigiu)
         try ia(.lume, &lume); try ia(.personaj, &personaj); try ia(.costume, &costume); try ia(.costumAles, &costumAles)
         try ia(.niveluri, &niveluri); try ia(.victoriiSef, &victoriiSef); try ia(.recordScor, &recordScor); try ia(.recordMetri, &recordMetri)
         try ia(.recordContratimp, &recordContratimp); try ia(.misiuni, &misiuni); try ia(.seturi, &seturi)
         try ia(.urmatorulGratuit, &urmatorulGratuit); try ia(.ziCufar, &ziCufar); try ia(.ziProvocare, &ziProvocare)
-        try ia(.curse, &curse); try ia(.total, &total); try ia(.tutorialFacut, &tutorialFacut); try ia(.legendare, &legendare); try ia(.setari, &setari)
+        try ia(.curse, &curse); try ia(.total, &total); try ia(.tutorialFacut, &tutorialFacut); try ia(.setari, &setari)
         repara()
     }
 
@@ -58,7 +59,9 @@ public struct Progres: Codable, Equatable, Sendable {
     mutating func repara() {
         func lung<T>(_ a: [T], _ n: Int, _ gol: T) -> [T] { Array((a + [T](repeating: gol, count: max(0, n - a.count))).prefix(n)) }
         aur = max(0, aur); diamante = max(0, diamante); chei = max(0, chei); fragmente = max(0, fragmente)
-        cladiri = lung(cladiri, 10, []).map { lung($0, Economie.parti, 0).map { min(Economie.niveluriParte, max(0, $0)) } }
+        let t = Facilitate.toate
+        cladiri = lung(cladiri, t.count, []).enumerated().map { i, x in lung(x, t[i].parti.count, 0).map { min(Economie.niveluriParte, max(0, $0)) } }
+        santiere = lung(santiere, t.count, []).enumerated().map { i, x in lung(x, t[i].parti.count, 0).enumerated().map { cladiri[i][$0] < Economie.niveluriParte && $1.isFinite ? max(0, $1) : 0 } }
         lumi = min(10, max(1, lumi)); personaje = min(10, max(1, personaje)); prestigiu = max(0, prestigiu)
         if lume.rawValue >= lumi { lume = .cartier }
         if !(0..<personaje).contains(personaj) { personaj = 0 }
@@ -70,40 +73,95 @@ public struct Progres: Codable, Equatable, Sendable {
         if misiuni.count != 3 { misiuni = Misiune.set(seturi) }
     }
 
-    // MARK: Clădiri
+    // MARK: Facilități
 
-    public func nivelCladire(_ l: Lume) -> Int { cladiri[l.rawValue].reduce(0, +) }
-    public func terminata(_ l: Lume) -> Bool { nivelCladire(l) == Economie.parti * Economie.niveluriParte }
-    public func costParte(_ l: Lume, _ parte: Int) -> Int? {
-        let n = cladiri[l.rawValue][parte]
-        return n < Economie.niveluriParte && l.rawValue < lumi ? Economie.costParte(lume: l, nivel: n, prestigiu: prestigiu) : nil
+    public func nivel(_ f: Facilitate) -> Int { cladiri[f.id].reduce(0, +) }
+    public func terminata(_ f: Facilitate) -> Bool { nivel(f) == f.parti.count * Economie.niveluriParte }
+    public func terminata(_ l: Lume) -> Bool { Facilitate.din(l).allSatisfy(terminata) }
+    /// 0…1: cât este gata din toate facilitățile lumii.
+    public func gata(_ l: Lume) -> Double {
+        let f = Facilitate.din(l)
+        return Double(f.reduce(0) { $0 + nivel($1) }) / Double(f.reduce(0) { $0 + $1.parti.count } * Economie.niveluriParte)
     }
-    public enum Deblocare: Equatable, Sendable { case nimic, lume(Lume), legendare }
+    public func seLucreaza(_ f: Facilitate, _ parte: Int) -> Bool { santiere[f.id][parte] > 0 }
 
-    /// `nil` dacă nu se poate cumpăra.
-    public mutating func construieste(_ l: Lume, _ parte: Int) -> Deblocare? {
-        guard let c = costParte(l, parte), aur >= c else { return nil }
-        aur -= c; cladiri[l.rawValue][parte] += 1
-        guard terminata(l) else { return .nimic }
-        if l == .statie { let prima = !legendare; legendare = true; return prima ? .legendare : .nimic }
-        guard lumi == l.rawValue + 1 else { return .nimic }
-        lumi += 1; personaje = max(personaje, lumi)
-        return .lume(Lume(rawValue: l.rawValue + 1)!)
+    /// `nil` dacă partea e la maximum, lumea e închisă sau se lucrează deja la ea.
+    public func costParte(_ f: Facilitate, _ parte: Int) -> Int? {
+        let n = cladiri[f.id][parte]
+        return n < Economie.niveluriParte && f.lume.rawValue < lumi && !seLucreaza(f, parte) ? Economie.costParte(f, nivel: n, prestigiu: prestigiu) : nil
     }
-    public var multiplicator: Double {
-        let niveluri = Lume.allCases.reduce(0) { $0 + nivelCladire($1) }
-        return Double(min(Economie.multiplicatorMaxim, 1 + seturi)) * (1 + 0.01 * Double(niveluri))
+    public func costPremium(_ f: Facilitate, _ parte: Int) -> Int? {
+        costParte(f, parte) == nil ? nil : Economie.costPremium(f, nivel: cladiri[f.id][parte], prestigiu: prestigiu)
     }
-
-    // MARK: Prestigiu
-
-    public var poatePrestigiu: Bool { Lume.allCases.allSatisfy(terminata) }
-    public mutating func faPrestigiu() -> Bool {
-        guard poatePrestigiu else { return false }
-        prestigiu += 1
-        cladiri = Progres().cladiri
+    /// Plătește și începe lucrarea. Întoarce secundele de așteptat (0 = gata pe loc) sau `nil` dacă nu se poate.
+    public mutating func construieste(_ f: Facilitate, _ parte: Int, acum: Double) -> Double? {
+        guard let c = costParte(f, parte), aur >= c else { return nil }
+        aur -= c
+        let d = Economie.durataParte(f, nivel: cladiri[f.id][parte])
+        if d == 0 { cladiri[f.id][parte] += 1 } else { santiere[f.id][parte] = acum + d }
+        return d
+    }
+    /// Nivelul vine pe loc, plătit numai cu diamante.
+    public mutating func construiestePremium(_ f: Facilitate, _ parte: Int) -> Bool {
+        guard let c = costPremium(f, parte), diamante >= c else { return false }
+        diamante -= c; cladiri[f.id][parte] += 1
         return true
     }
+    public func costGrabire(_ f: Facilitate, _ parte: Int, acum: Double) -> Int? {
+        seLucreaza(f, parte) ? Economie.costGrabire(secunde: max(0, santiere[f.id][parte] - acum)) : nil
+    }
+    public mutating func grabeste(_ f: Facilitate, _ parte: Int, acum: Double) -> Bool {
+        guard let c = costGrabire(f, parte, acum: acum), diamante >= c else { return false }
+        diamante -= c; santiere[f.id][parte] = 0; cladiri[f.id][parte] += 1
+        return true
+    }
+    /// Predă lucrările terminate între timp; întoarce câte au fost.
+    @discardableResult
+    public mutating func terminaLucrari(acum: Double) -> Int {
+        var n = 0
+        for f in Facilitate.toate { for i in f.parti.indices where santiere[f.id][i] > 0 {
+            // dacă ceasul a fost dat înapoi, lucrarea nu poate dura mai mult decât la început
+            let d = Economie.durataParte(f, nivel: cladiri[f.id][i])
+            if santiere[f.id][i] > acum + d { santiere[f.id][i] = acum + d }
+            if santiere[f.id][i] <= acum { santiere[f.id][i] = 0; cladiri[f.id][i] += 1; n += 1 }
+        } }
+        return n
+    }
+
+    // MARK: Lumea următoare
+
+    /// Diamantele cerute pentru lumea următoare sau `nil` dacă facilitățile nu sunt toate la maximum.
+    public var costLumeUrmatoare: Int? {
+        lumi < 10 && terminata(Lume(rawValue: lumi - 1)!) ? Economie.costLumeUrmatoare[lumi - 1] : nil
+    }
+    public mutating func deschideLumea() -> Lume? {
+        guard let c = costLumeUrmatoare, diamante >= c else { return nil }
+        diamante -= c; lumi += 1; personaje = max(personaje, lumi)
+        lume = Lume(rawValue: lumi - 1)!
+        return lume
+    }
+    /// Fiecare set de misiuni adaugă 1; fiecare nivel construit, încă 0,5%.
+    public var multiplicator: Double {
+        Double(min(Economie.multiplicatorMaxim, 1 + seturi)) * (1 + 0.005 * Double(cladiri.reduce(0) { $0 + $1.reduce(0, +) }))
+    }
+
+    // MARK: Rebirth
+
+    /// Clădirea a zecea la maximum deschide rebirth-ul și costumele legendare.
+    public var costRebirth: Int? { lumi == 10 && Lume.allCases.allSatisfy(terminata) ? Economie.costRebirth(prestigiu) : nil }
+    /// Lumile se închid și clădirile revin la ruină; personajele, costumele, upgrade-urile și misiunile rămân.
+    public mutating func rebirth() -> Insigna? {
+        guard let c = costRebirth, diamante >= c else { return nil }
+        diamante -= c; prestigiu += 1; aur = 0
+        let gol = Progres(); cladiri = gol.cladiri; santiere = gol.santiere; lumi = 1; lume = .cartier
+        return Insigna(prestigiu)
+    }
+    public var insigne: [Insigna] { (0..<prestigiu).map { Insigna($0 + 1) } }
+    /// Cu cât se înmulțește aurul în cursele din lumea dată.
+    public func inmultireAur(_ l: Lume) -> Double { Economie.aurLume(l) * Economie.aurRebirth(prestigiu) }
+
+    /// Costumele legendare vin după ce lumea 10 a fost terminată o dată.
+    public var legendare: Bool { prestigiu > 0 || terminata(.statie) }
 
     // MARK: Upgrade-uri, personaje, costume
 
@@ -147,7 +205,7 @@ public struct Progres: Codable, Equatable, Sendable {
         func din(_ r: ClosedRange<Int>) -> Int { r.lowerBound + zar.intreg(r.count) }
         var r = Recompensa(aur: din(k.aur), fragmente: din(k.fragmente))
         // recompensele cresc odată cu lumile deschise
-        r.aur = Int(Double(r.aur) * (1 + 0.25 * Double(lumi - 1)) * (personaj == Avantaj.cufereBogate.rawValue ? 1.25 : 1))
+        r.aur = Int(Double(r.aur) * inmultireAur(Lume(rawValue: lumi - 1)!) * (personaj == Avantaj.cufereBogate.rawValue ? 1.25 : 1))
         if zar.sansa(k.sansaDiamante) { r.diamante = din(k.diamante) }
         if zar.sansa(k.sansaCheie) { r.chei = 1 }
         primeste(r)
@@ -161,7 +219,7 @@ public struct Progres: Codable, Equatable, Sendable {
         var p = Pregatire(samanta: mod == .zilnic ? UInt64(zi) &* 1_000_003 : samanta, lume: mod == .zilnic ? Lume(rawValue: zi % lumi)! : mod == .test ? .statie : mod == .tutorial ? .cartier : lume)
         p.mod = mod; p.avantaj = Avantaj(rawValue: personaj)!; p.niveluri = niveluri
         p.victoriiSef = victoriiSef[p.lume.rawValue]; p.greutate = Double(min(prestigiu, 4))
-        p.multiplicator = multiplicator; p.bonusAur = Double(prestigiu) * Economie.bonusPrestigiu
+        p.multiplicator = multiplicator; p.inmultireAur = inmultireAur(p.lume)
         return p
     }
 
@@ -188,7 +246,7 @@ public struct Progres: Codable, Equatable, Sendable {
         for i in total.indices where i < Contor.metriFaraMagnet.rawValue { total[i] += c.contoare[i] }
         for _ in 0..<c.cufere { if let x = deschide(.dinCursa, acum: 0, zi: zi, zar: &zar) { r.cufere.append(x) } }
         if c.pregatire.mod == .zilnic, r.metri >= Self.tintaProvocare, ziProvocare != zi {
-            ziProvocare = zi; r.provocareReusita = true; primeste(Recompensa(aur: 200, diamante: 3, chei: 1))
+            ziProvocare = zi; r.provocareReusita = true; primeste(Recompensa(aur: Int(200 * inmultireAur(c.pregatire.lume)), diamante: 4, chei: 1))
         }
         if c.pregatire.mod == .contratimp {
             let l = c.pregatire.lume.rawValue
@@ -203,7 +261,7 @@ public struct Progres: Codable, Equatable, Sendable {
         }
         if misiuni.allSatisfy(\.gata) {
             seturi += 1; r.setTerminat = true
-            primeste(Recompensa(aur: 150 + 25 * min(seturi, 20), diamante: 2, chei: 1))
+            primeste(Recompensa(aur: Int(Double(150 + 10 * min(seturi, 20)) * inmultireAur(Lume(rawValue: lumi - 1)!)), diamante: 3, chei: 1))
             misiuni = Misiune.set(seturi)
         }
         return r

@@ -9,7 +9,7 @@ case "trasee":      // unealta trasee <câte> [lumea]
         var rele = 0, exemplu = ""
         for i in 0..<n {
             var z = Zar(UInt64(i) &* 7919 &+ 13)
-            let start = z.real(0, 3600)
+            let start = z.real(0, Reglaje.distantaMaxim + 1500)
             var g = Generator(samanta: UInt64(i), lume: l, greutate: Double(i % 4), start: start), c = Camp()
             let mod: Generator.Mod = i % 5 == 4 ? .sef : i % 5 == 3 ? .hot : .normal
             g.umple(panaLa: start + 260, mod: mod, sefNivel: i % 11, in: &c)
@@ -22,7 +22,7 @@ case "trasee":      // unealta trasee <câte> [lumea]
 case "arata":       // unealta arata <lumea> <sămânța>
     let l = Lume(rawValue: Int(arg[2])!)!, i = Int(arg[3])!
     var z = Zar(UInt64(i) &* 7919 &+ 13)
-    let start = z.real(0, 3600)
+    let start = z.real(0, Reglaje.distantaMaxim + 1500)
     var g = Generator(samanta: UInt64(i), lume: l, greutate: Double(i % 4), start: start), c = Camp()
     g.umple(panaLa: start + 260, mod: i % 5 == 4 ? .sef : i % 5 == 3 ? .hot : .normal, sefNivel: i % 11, in: &c)
     let r = Verificator.verifica(c, lume: l, de: start, la: start + 250, banda: 1)
@@ -43,10 +43,10 @@ case "curse":       // unealta curse <neatenție> <câte>: cum se descurcă botu
     }
 case "economie":    // unealta economie <slab|mediu|bun>: de la zero până la prestigiu
     let profil: (start: Double, final: Double, reactie: Double, continua: Double) = ["slab": (0.45, 0.22, 0.32, 0.2), "mediu": (0.3, 0.1, 0.24, 0.35), "bun": (0.15, 0.04, 0.17, 0.5)][arg[2]]!
-    var p = Progres(), t = 0.0, z = Zar(7), ultim = 0.0, curse = 0, metri = 0.0
+    var p = Progres(), t = 0.0, z = Zar(7), ultim = 0.0, curse = 0, metri = 0.0, gataLa = 0.0
     let pePagina = 45.0 * 60                 // joacă 45 de minute pe zi
     print("Jucător \(arg[2])")
-    while !p.poatePrestigiu, t < 200 * 3600 {
+    while p.prestigiu == 0, t < 200 * 3600 {
         let zi = 1 + Int(t / pePagina), acum = Double(zi) * 86_400 + t.truncatingRemainder(dividingBy: pePagina) / pePagina * 13 * 3600
         for c in [Cufar.gratuit, .zilnic, .diamant] { if p.deschide(c, acum: acum, zi: zi, zar: &z) != nil { t += 6 } }
         let c = Cursa(p.pregatire(samanta: z.urmator()))
@@ -59,21 +59,21 @@ case "economie":    // unealta economie <slab|mediu|bun>: de la zero până la p
         _ = p.incheie(c, zi: zi, zar: &z)
         t += c.timp + 11; curse += 1; metri += c.distanta
         // cheltuiește: întâi upgrade-uri ieftine, apoi clădirea lumii celei mai noi
-        for k in [Putere.magnet, .aurDublu, .casca, .avion] { if let c = Economie.costPutere(k, nivel: p.niveluri[k.rawValue]), Double(c.aur) < 0.02 * Double(Economie.totalCladire[p.lumi - 1]) { if p.amelioreaza(k) { t += 4 } } }
-        cumpara: while true {
-            let l = Lume(rawValue: p.lumi - 1)!
-            guard let ales = (0..<Economie.parti).compactMap({ i in p.costParte(l, i).map { ($0, i) } }).min(by: { $0.0 < $1.0 }), let r = p.construieste(l, ales.1) else { break }
-            t += 4
-            switch r {
-            case .nimic: continue
-            default:
-                print(String(format: "  %-20@ gata la %6.1f min (+%5.1f), %d curse, medie %d m, multiplicator %.1f, ♦%d, chei %d, fragmente %d", l.cladire as NSString, t / 60, (t - ultim) / 60, curse, Int(metri / Double(curse)), p.multiplicator, p.diamante, p.chei, p.fragmente))
-                ultim = t; curse = 0; metri = 0
-                if case .lume(let n) = r { _ = p.alegeLume(n); _ = p.alegePersonaj(n.rawValue) }
-                if r == .legendare { break cumpara }
-            }
+        for k in [Putere.magnet, .aurDublu, .casca, .avion] { if let c = Economie.costPutere(k, nivel: p.niveluri[k.rawValue]), Double(c.aur) < 0.02 * Double(Economie.totalLume[p.lumi - 1]) { if p.amelioreaza(k) { t += 4 } } }
+        p.terminaLucrari(acum: acum)
+        let l = Lume(rawValue: p.lumi - 1)!, fs = Facilitate.din(l)
+        while let ales = fs.flatMap({ f in f.parti.indices.compactMap { i in p.costParte(f, i).map { ($0, f, i) } } }).min(by: { $0.0 < $1.0 }), p.construieste(ales.1, ales.2, acum: acum) != nil { t += 4 }
+        // jucătorul bun și cel mediu grăbesc lucrările dacă le rămân diamante de rezervă
+        for f in fs { for i in f.parti.indices { if arg[2] != "slab", let k = p.costGrabire(f, i, acum: acum), p.diamante - k > (p.lumi < 10 ? Economie.costLumeUrmatoare[p.lumi - 1] : Economie.costRebirth(0)) { _ = p.grabeste(f, i, acum: acum) } } }
+        func raport(_ ce: String) {
+            print(String(format: "  %-22@ %6.1f h (+%5.1f min), ziua %d, %d curse, medie %d m, multiplicator %.1f, ♦%d, chei %d, aur %d", ce as NSString, t / 3600, (t - ultim) / 60, zi, curse, Int(metri / Double(max(1, curse))), p.multiplicator, p.diamante, p.chei, p.aur))
+            ultim = t; curse = 0; metri = 0
         }
+        if p.terminata(l), gataLa == 0 { gataLa = t }
+        if let n = p.deschideLumea() { raport("deschide \(n.nume)"); print(String(format: "        a așteptat diamantele %.0f min", (t - gataLa) / 60)); gataLa = 0; _ = p.alegePersonaj(n.rawValue) }
+        if p.rebirth() != nil { raport("REBIRTH"); print(String(format: "        a așteptat diamantele %.0f min", (t - gataLa) / 60)) }
     }
-    print("Total: \(Int(t / 3600)) h \(Int(t / 60) % 60) min, prestigiu posibil: \(p.poatePrestigiu), niveluri power-up \(p.niveluri)")
+    print("Total: \(Int(t / 3600)) h \(Int(t / 60) % 60) min, rebirth: \(p.prestigiu), niveluri power-up \(p.niveluri)")
+case "cadre": cadre(Array(arg.dropFirst(2)))
 default: print("unealta trasee <câte> [lumea]")
 }

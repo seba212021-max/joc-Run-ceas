@@ -3,8 +3,11 @@ public enum Reglaje {
     // Alergarea
     public static let latimeBanda = 2.0
     public static let vitezaInitiala = 9.0
-    public static let vitezaMaxima = 22.0
-    public static let timpPanaLaMaxim = 150.0
+    /// Cursa nu se termină niciodată singură: accelerează repede la început, apoi încet, până la un maxim foarte greu.
+    public static let vitezaMedie = 18.0
+    public static let timpPanaLaMedie = 150.0
+    public static let vitezaMaxima = 28.0
+    public static let timpPanaLaMaxim = 900.0       // 15 minute
     public static let timpBanda = 0.14
     public static let timpSaritura = 0.62
     public static let inaltimeSaritura = 1.5
@@ -33,7 +36,6 @@ public enum Reglaje {
     // Generatorul: secunde între două rânduri de obstacole
     public static let ritmUsor = 1.45
     public static let ritmGreu = 0.94
-    public static let distantaRitmGreu = 3200.0
     /// Timpul minim garantat pentru a citi un pericol care își schimbă starea.
     public static let avertizare = 0.95
     /// Timpul de reacție pe care îl verifică testele.
@@ -55,10 +57,22 @@ public enum Reglaje {
     public static let inaltimeZbor = 5.2
     public static let timpParasuta = 1.1
 
-    /// Viteza țintă la o distanță dată. Accelerația este constantă, deci formula e exactă.
+    static let a1 = (vitezaMedie - vitezaInitiala) / timpPanaLaMedie
+    static let a2 = (vitezaMaxima - vitezaMedie) / (timpPanaLaMaxim - timpPanaLaMedie)
+    static let d1 = (vitezaInitiala + vitezaMedie) / 2 * timpPanaLaMedie
+    /// Distanța la care se atinge viteza maximă (circa 19 km).
+    public static let distantaMaxim = d1 + (vitezaMedie + vitezaMaxima) / 2 * (timpPanaLaMaxim - timpPanaLaMedie)
+
+    /// Viteza țintă la o distanță dată. Pe fiecare porțiune accelerația este constantă, deci formula e exactă.
     public static func viteza(la d: Double) -> Double {
-        let a = (vitezaMaxima - vitezaInitiala) / timpPanaLaMaxim
-        return min(vitezaMaxima, (vitezaInitiala * vitezaInitiala + 2 * a * max(0, d)).squareRoot())
+        if d < d1 { return (vitezaInitiala * vitezaInitiala + 2 * a1 * max(0, d)).squareRoot() }
+        return min(vitezaMaxima, (vitezaMedie * vitezaMedie + 2 * a2 * (d - d1)).squareRoot())
+    }
+    /// Câți metri se parcurg în `t` secunde pornind de la distanța `s`.
+    public static func parcurs(de s: Double, in t: Double) -> Double {
+        var d = s, rest = t
+        while rest > 0 { let h = min(0.25, rest); let v = viteza(la: d); d += viteza(la: d + v * h / 2) * h; rest -= h }
+        return d - s
     }
 
     public static func durata(_ p: Putere, nivel: Int) -> Double {

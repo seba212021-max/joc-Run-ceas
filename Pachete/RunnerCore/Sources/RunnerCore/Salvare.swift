@@ -27,7 +27,11 @@ public enum Salvare {
     /// `migrari[i]` duce de la versiunea i+1 la i+2.
     static let migrari: [(inout [String: Any]) -> Void] = [
         { j in  // 1 → 2: nivelurile clădirilor stăteau într-un singur șir de 60 de numere
-            if let plat = j["cladiri"] as? [Int] { j["cladiri"] = stride(from: 0, to: plat.count, by: Economie.parti).map { Array(plat[$0..<min($0 + Economie.parti, plat.count)]) } }
+            if let plat = j["cladiri"] as? [Int] { j["cladiri"] = stride(from: 0, to: plat.count, by: 6).map { Array(plat[$0..<min($0 + 6, plat.count)]) } }
+        },
+        { j in  // 2 → 3: câte o clădire pe lume; acum sunt 23 de facilități, iar cele vechi devin cele principale
+            guard let vechi = j["cladiri"] as? [[Int]] else { return }
+            j["cladiri"] = Facilitate.toate.map { f in f.principala && f.lume.rawValue < vechi.count ? vechi[f.lume.rawValue] : [] }
         },
     ]
 

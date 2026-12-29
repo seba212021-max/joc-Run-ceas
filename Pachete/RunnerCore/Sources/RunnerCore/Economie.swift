@@ -1,15 +1,71 @@
+/// O construcție care se ridică dintr-o ruină. Lumile 1–3 au una, 4–6 două, 7–9 trei, iar lumea 10 are cinci.
+public struct Facilitate: Sendable {
+    public let id: Int, lume: Lume, nume: String, parti: [String]
+    public var principala: Bool { parti.count == 6 }
+
+    public static let toate: [Facilitate] = {
+        let l: [(Lume, String, [String])] = [
+            (.cartier, "Casa cu atelier", ["Pereții", "Acoperișul", "Ușa și ferestrele", "Atelierul", "Grădina", "Turnulețul"]),
+            (.neon, "Sala de jocuri", ["Clădirea", "Firma", "Intrarea", "Jocurile", "Terasa", "Holograma"]),
+            (.insula, "Farul", ["Turnul", "Lanterna", "Casa paznicului", "Pontonul", "Barca", "Stâncile"]),
+            (.padure, "Casa din copac", ["Copacul", "Căsuța", "Acoperișul", "Scara", "Podul", "Felinarele"]),
+            (.padure, "Moara de apă", ["Moara", "Roata", "Iazul"]),
+            (.canion, "Gara veche", ["Gara", "Peronul", "Acoperișul", "Locomotiva", "Turnul de apă", "Ceasul"]),
+            (.canion, "Salonul", ["Salonul", "Fațada", "Veranda"]),
+            (.arctica, "Cabana cu observator", ["Cabana", "Acoperișul", "Cupola", "Telescopul", "Șemineul", "Sania"]),
+            (.arctica, "Patinoarul", ["Gheața", "Tribuna", "Luminile"]),
+            (.vulcan, "Forja", ["Zidurile", "Cuptorul", "Hornul", "Nicovala", "Macaraua", "Canalele de lavă"]),
+            (.vulcan, "Băile termale", ["Bazinul", "Pavilionul", "Izvorul"]),
+            (.vulcan, "Turnul cu clopot", ["Turnul", "Clopotul", "Scara"]),
+            (.templu, "Templul restaurat", ["Treptele", "Sanctuarul", "Coloanele", "Statuile", "Altarul", "Creasta"]),
+            (.templu, "Tabăra arheologilor", ["Corturile", "Săpătura", "Atelierul"]),
+            (.templu, "Grădina cu fântână", ["Fântâna", "Florile", "Pergola"]),
+            (.nori, "Moara zburătoare", ["Insula", "Turnul", "Aripile", "Casa", "Baloanele", "Podul"]),
+            (.nori, "Portul de baloane", ["Platforma", "Balonul", "Depozitul"]),
+            (.nori, "Turnul vremii", ["Turnul", "Girueta", "Paratrăsnetul"]),
+            (.statie, "Cupola orbitală", ["Baza", "Cupola", "Inelul", "Laboratorul", "Panourile", "Farul"]),
+            (.statie, "Rampa de lansare", ["Rampa", "Racheta", "Turnul"]),
+            (.statie, "Antena", ["Soclul", "Farfuria", "Releele"]),
+            (.statie, "Sera spațială", ["Sera", "Plantele", "Lumina"]),
+            (.statie, "Reactorul", ["Reactorul", "Inelele", "Scuturile"]),
+        ]
+        return l.enumerated().map { Facilitate(id: $0, lume: $1.0, nume: $1.1, parti: $1.2) }
+    }()
+    public static func din(_ l: Lume) -> [Facilitate] { toate.filter { $0.lume == l } }
+}
+
 /// Prețuri, recompense și șanse. Ritmul este verificat prin simulare (`unealta economie`).
 public enum Economie {
-    public static let parti = 6, niveluriParte = 5
-    /// Costul total al fiecărei clădiri.
-    public static let totalCladire = [11_000, 15_500, 21_000, 28_000, 36_500, 47_000, 60_000, 76_000, 95_000, 118_000]
+    public static let niveluriParte = 5
+    /// Costul total în aur al tuturor facilităților dintr-o lume.
+    public static let totalLume = [11_000, 24_000, 42_000, 72_000, 105_000, 150_000, 215_000, 290_000, 385_000, 560_000]
     static let pondereNivel = [1.0, 1.4, 1.9, 2.5, 3.2]      // suma 10
+    /// O parte dintr-o facilitate secundară costă cât șapte zecimi dintr-una a clădirii principale.
+    static func pondereParte(_ f: Facilitate) -> Double { f.principala ? 1 : 0.7 }
+    static let pondereLume: [Double] = Lume.allCases.map { l in Facilitate.din(l).reduce(0) { $0 + pondereParte($1) * Double($1.parti.count) } }
+
+    /// Aurul crește cu fiecare lume.
+    public static func aurLume(_ l: Lume) -> Double { 1 + 0.35 * Double(l.rawValue) }
+    /// Rebirth: x2, apoi x3, x4 și tot așa.
+    public static func aurRebirth(_ n: Int) -> Double { Double(1 + n) }
 
     /// Prețul pentru a ridica o parte de la `nivel` la `nivel + 1`.
-    public static func costParte(lume: Lume, nivel: Int, prestigiu: Int) -> Int {
-        let c = Double(totalCladire[lume.rawValue]) / Double(parti) * pondereNivel[nivel] / 10 * (1 + 0.5 * Double(prestigiu))
-        return Int((c / 5).rounded()) * 5
+    public static func costParte(_ f: Facilitate, nivel: Int, prestigiu: Int) -> Int {
+        let l = f.lume.rawValue, c = Double(totalLume[l]) * pondereParte(f) / pondereLume[l] * pondereNivel[nivel] / 10 * (1 + 0.5 * Double(prestigiu))
+        return max(5, Int((c / 5).rounded()) * 5)
     }
+    /// Cât durează lucrarea, în secunde. Primele două niveluri sunt gata pe loc; timpul curge și cu jocul închis.
+    public static func durataParte(_ f: Facilitate, nivel: Int) -> Double { [0, 0, 1, 2, 4][nivel] * 60 * Double(1 + f.lume.rawValue) }
+    /// Diamante ca să termini pe loc o lucrare începută.
+    public static func costGrabire(secunde: Double) -> Int { max(1, Int((secunde / 300).rounded(.up))) }
+    /// Diamante ca să primești nivelul pe loc, fără aur și fără așteptare.
+    public static func costPremium(_ f: Facilitate, nivel: Int, prestigiu: Int) -> Int {
+        max(2, Int((Double(costParte(f, nivel: nivel, prestigiu: prestigiu)) / (110 * aurLume(f.lume) * (1 + 0.5 * Double(prestigiu)))).rounded(.up)))
+    }
+    /// Diamante pentru deschiderea lumii următoare, după ce toate facilitățile sunt la maximum.
+    public static let costLumeUrmatoare = [10, 16, 24, 34, 45, 58, 72, 88, 105]
+    public static func costRebirth(_ n: Int) -> Int { 150 + 50 * n }
+
     public static let nivelMaximPutere = 10
     public static func costPutere(_ p: Putere, nivel: Int) -> (aur: Int, fragmente: Int)? {
         guard p != .scorDublu, nivel < nivelMaximPutere else { return nil }   // scorul dublu are durată fixă
@@ -17,8 +73,21 @@ public enum Economie {
     }
     /// 0 = de la început; 1 și 2 se cumpără; 3 = legendar, după clădirea a zecea.
     public static let costCostum = [0, 20, 45, 90]
-    public static let bonusPrestigiu = 0.25
     public static let multiplicatorMaxim = 30
+}
+
+/// Insigna primită la fiecare rebirth; după ultimul nume, seria continuă cu numere.
+public struct Insigna: Sendable, Equatable {
+    public let nume: String
+    /// Combinație unică: forma, culoarea și câte stele are.
+    public let forma: Int, culoare: Int, stele: Int
+    public static let nume = ["Pana de bronz", "Pana de argint", "Pana de aur", "Inima de rubin", "Scutul de safir", "Steaua de smarald", "Coroana de ametist", "Cometa", "Fulgerul", "Soarele", "Luna plină", "Galaxia"]
+    /// `n` începe de la 1.
+    public init(_ n: Int) {
+        let i = max(1, n) - 1
+        nume = i < Self.nume.count ? Self.nume[i] : "Legenda \(i - Self.nume.count + 1)"
+        forma = i % 6; culoare = (i + i / 6) % 12; stele = 1 + i / 12
+    }
 }
 
 public enum Cufar: String, Codable, CaseIterable, Sendable {

@@ -25,3 +25,7 @@ __pycache__/
 .env
 .env.*
 Setari/
+
+# Generate de scripturi
+Joc/Resurse/Modele/
+Joc/Resurse/Sunete/

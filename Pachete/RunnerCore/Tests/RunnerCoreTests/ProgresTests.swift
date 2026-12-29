@@ -6,7 +6,7 @@ final class ProgresTests: XCTestCase {
     override func setUp() { folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString) }
     override func tearDown() { try? FileManager.default.removeItem(at: folder) }
 
-    func plin() -> Progres { var p = Progres(); p.aur = 1234; p.diamante = 55; p.lumi = 4; p.personaje = 4; p.lume = .insula; p.cladiri[0] = [5, 5, 5, 5, 5, 5]; p.cladiri[3][2] = 2; p.seturi = 6; p.misiuni = Misiune.set(6); return p }
+    func plin() -> Progres { var p = Progres(); p.aur = 1234; p.diamante = 55; p.lumi = 4; p.personaje = 4; p.lume = .insula; p.cladiri[0] = [5, 5, 5, 5, 5, 5]; p.cladiri[3][2] = 2; p.santiere[3][1] = 5000; p.seturi = 6; p.misiuni = Misiune.set(6); return p }
 
     func testDusIntors() throws { XCTAssertEqual(try Salvare.citeste(Salvare.scrie(plin())), plin()) }
 
@@ -40,7 +40,7 @@ final class ProgresTests: XCTestCase {
         var plat = [Int](repeating: 0, count: 60); plat[0] = 5; plat[7] = 3
         let corp = try JSONSerialization.data(withJSONObject: ["aur": 900, "lumi": 2, "cladiri": plat, "niveluri": [2, 1, 1, 1, 1]])
         let p = try Salvare.citeste(Data("ZORI 1 \(Salvare.crc32(corp))\n".utf8) + corp)
-        XCTAssertEqual(p.aur, 900); XCTAssertEqual(p.lumi, 2); XCTAssertEqual(p.cladiri[0][0], 5); XCTAssertEqual(p.cladiri[1][1], 3); XCTAssertEqual(p.niveluri[0], 2)
+        XCTAssertEqual(p.aur, 900); XCTAssertEqual(p.lumi, 2); XCTAssertEqual(p.cladiri[0][0], 5); XCTAssertEqual(p.cladiri[1][1], 3); XCTAssertEqual(p.cladiri.count, 23); XCTAssertEqual(p.cladiri[4], [0, 0, 0]); XCTAssertEqual(p.niveluri[0], 2)
         XCTAssertEqual(p.misiuni.count, 3); XCTAssertEqual(p.chei, 2)
     }
 
@@ -56,35 +56,73 @@ final class ProgresTests: XCTestCase {
         let corp = Data(#"{"aur":-5,"lumi":99,"personaj":42,"cladiri":[[9,-1]],"niveluri":[77],"lume":7,"costumAles":[3]}"#.utf8)
         let p = try Salvare.citeste(Data("ZORI 2 \(Salvare.crc32(corp))\n".utf8) + corp)
         XCTAssertEqual(p.aur, 0); XCTAssertEqual(p.lumi, 10); XCTAssertEqual(p.personaj, 0); XCTAssertEqual(p.cladiri[0], [5, 0, 0, 0, 0, 0])
-        XCTAssertEqual(p.cladiri.count, 10); XCTAssertEqual(p.niveluri, [10, 1, 1, 1, 1]); XCTAssertEqual(p.costumAles[0], 0)
+        XCTAssertEqual(p.cladiri.count, 23); XCTAssertEqual(p.niveluri, [10, 1, 1, 1, 1]); XCTAssertEqual(p.costumAles[0], 0)
     }
 
-    func testClaadirileDeschidLumeaUrmatoare() {
-        var p = Progres(); p.aur = 10_000_000
-        XCTAssertNil(p.construieste(.neon, 0)); XCTAssertFalse(p.alegeLume(.neon)); XCTAssertFalse(p.alegePersonaj(1)); XCTAssertFalse(p.faPrestigiu())
+    func testNumarulDeFacilitati() {
+        XCTAssertEqual(Lume.allCases.map { Facilitate.din($0).count }, [1, 1, 1, 2, 2, 2, 3, 3, 3, 5])
+        XCTAssertEqual(Set(Facilitate.toate.map(\.nume)).count, 23)
+        for l in Lume.allCases.dropFirst() {
+            let v = Lume(rawValue: l.rawValue - 1)!
+            XCTAssertGreaterThan(Economie.costParte(Facilitate.din(l)[0], nivel: 0, prestigiu: 0), Economie.costParte(Facilitate.din(v)[0], nivel: 0, prestigiu: 0)); XCTAssertGreaterThan(Economie.aurLume(l), Economie.aurLume(v))
+        }
+    }
+
+    func testDrumulPanaLaRebirth() {
+        var p = Progres(), acum = 1000.0; p.aur = 100_000_000
+        XCTAssertNil(p.construieste(Facilitate.din(.neon)[0], 0, acum: acum)); XCTAssertFalse(p.alegeLume(.neon)); XCTAssertFalse(p.alegePersonaj(1)); XCTAssertNil(p.rebirth())
         for l in Lume.allCases {
-            var cost = 0
-            for parte in 0..<6 { for nivel in 0..<5 {
-                cost += p.costParte(l, parte)!
-                let r = p.construieste(l, parte)
-                if parte == 5, nivel == 4 { XCTAssertEqual(r, l == .statie ? .legendare : .lume(Lume(rawValue: l.rawValue + 1)!)) } else { XCTAssertEqual(r, .nimic) }
-            } }
-            XCTAssertEqual(Double(cost), Double(Economie.totalCladire[l.rawValue]), accuracy: 200); XCTAssertNil(p.construieste(l, 0))
+            let inainte = p.aur
+            for f in Facilitate.din(l) { for parte in f.parti.indices { for nivel in 0..<5 {
+                XCTAssertNil(p.costLumeUrmatoare); XCTAssertNil(p.costRebirth)
+                let d = p.construieste(f, parte, acum: acum)!
+                XCTAssertEqual(d > 0, nivel >= 2)
+                if d > 0 {
+                    XCTAssertNil(p.construieste(f, parte, acum: acum), "nu se începe de două ori"); XCTAssertNil(p.costPremium(f, parte))
+                    XCTAssertEqual(p.terminaLucrari(acum: acum + d - 1), 0); XCTAssertEqual(p.terminaLucrari(acum: acum + d), 1); acum += d
+                }
+                XCTAssertEqual(p.cladiri[f.id][parte], nivel + 1)
+            } } }
+            XCTAssertEqual(Double(inainte - p.aur), Double(Economie.totalLume[l.rawValue]), accuracy: 400); XCTAssertTrue(p.terminata(l))
+            if l != .statie {
+                let c = p.costLumeUrmatoare!
+                p.diamante = c - 1; XCTAssertNil(p.deschideLumea()); p.diamante = c
+                XCTAssertEqual(p.deschideLumea()?.rawValue, l.rawValue + 1); XCTAssertEqual(p.diamante, 0); XCTAssertEqual(p.personaje, l.rawValue + 2)
+            }
         }
         XCTAssertEqual(p.personaje, 10); XCTAssertTrue(p.legendare)
-        p.diamante = 500; XCTAssertTrue(p.costum(9, 3)); p.niveluri = [3, 3, 3, 3, 1]
-        XCTAssertTrue(p.faPrestigiu())
-        XCTAssertEqual(p.nivelCladire(.cartier), 0); XCTAssertEqual(p.niveluri, [3, 3, 3, 3, 1]); XCTAssertEqual(p.personaje, 10); XCTAssertTrue(p.costume[9][3])
-        XCTAssertEqual(p.pregatire(samanta: 1).bonusAur, 0.25); XCTAssertEqual(p.pregatire(samanta: 1).greutate, 1); XCTAssertFalse(p.poatePrestigiu)
+        p.diamante = 90; XCTAssertTrue(p.costum(9, 3)); p.niveluri = [3, 3, 3, 3, 1]
+        XCTAssertNil(p.rebirth(), "fără diamante"); p.diamante = p.costRebirth!
+        XCTAssertEqual(p.rebirth(), Insigna(1)); XCTAssertEqual(p.diamante, 0); XCTAssertEqual(p.lumi, 1); XCTAssertEqual(p.gata(.cartier), 0)
+        XCTAssertEqual(p.niveluri, [3, 3, 3, 3, 1]); XCTAssertEqual(p.personaje, 10); XCTAssertTrue(p.costume[9][3]); XCTAssertTrue(p.legendare)
+        XCTAssertEqual(p.pregatire(samanta: 1).inmultireAur, 2); XCTAssertEqual(p.pregatire(samanta: 1).greutate, 1)
+        p.prestigiu = 2; XCTAssertEqual(p.pregatire(samanta: 1).inmultireAur, 3); p.prestigiu = 3; XCTAssertEqual(p.pregatire(samanta: 1).inmultireAur, 4)
+    }
+
+    func testInsigneleSuntDiferite() {
+        let i = (1...60).map(Insigna.init)
+        XCTAssertEqual(Set(i.map(\.nume)).count, 60); XCTAssertEqual(Set(i.map { "\($0.forma)-\($0.culoare)-\($0.stele)" }).count, 60)
+    }
+
+    func testDiamanteleScutescDeAsteptatSiDeAur() {
+        var p = Progres(); let f = Facilitate.toate[0]
+        XCTAssertFalse(p.construiestePremium(f, 0)); p.diamante = 100; let c = p.costPremium(f, 0)!
+        XCTAssertTrue(p.construiestePremium(f, 0)); XCTAssertEqual(p.diamante, 100 - c); XCTAssertEqual(p.aur, 0); XCTAssertEqual(p.cladiri[0][0], 1)
+        p.cladiri[0][0] = 4; p.aur = 100_000; let d = p.construieste(f, 0, acum: 50)!
+        let k = p.costGrabire(f, 0, acum: 50)!; XCTAssertEqual(k, Economie.costGrabire(secunde: d)); XCTAssertLessThanOrEqual(p.costGrabire(f, 0, acum: 50 + d - 1)!, k)
+        XCTAssertTrue(p.grabeste(f, 0, acum: 50)); XCTAssertEqual(p.cladiri[0][0], 5); XCTAssertFalse(p.grabeste(f, 0, acum: 50)); XCTAssertEqual(p.terminaLucrari(acum: 1e9), 0)
+        // ceasul dat înapoi nu blochează lucrarea
+        p.cladiri[0][1] = 4; let e = p.construieste(f, 1, acum: 1_000_000)!
+        XCTAssertEqual(p.terminaLucrari(acum: 0), 0); XCTAssertEqual(p.terminaLucrari(acum: e), 1)
     }
 
     func testNimicGratis() {
         var p = Progres(), z = Zar(1)
-        XCTAssertNil(p.construieste(.cartier, 0)); XCTAssertFalse(p.amelioreaza(.magnet)); XCTAssertFalse(p.costum(0, 1)); XCTAssertFalse(p.costum(1, 0))
+        XCTAssertNil(p.construieste(Facilitate.toate[0], 0, acum: 0)); XCTAssertNil(p.deschideLumea()); XCTAssertFalse(p.amelioreaza(.magnet)); XCTAssertFalse(p.costum(0, 1)); XCTAssertFalse(p.costum(1, 0))
         XCTAssertNil(p.deschide(.diamant, acum: 0, zi: 1, zar: &z)); XCTAssertFalse(p.platesteContinuare(3))
         XCTAssertNotNil(p.deschide(.gratuit, acum: 1000, zi: 1, zar: &z)); XCTAssertNil(p.deschide(.gratuit, acum: 1000 + 6 * 3600 - 1, zi: 1, zar: &z)); XCTAssertNotNil(p.deschide(.gratuit, acum: 1000 + 6 * 3600, zi: 1, zar: &z))
         XCTAssertNotNil(p.deschide(.zilnic, acum: 0, zi: 5, zar: &z)); XCTAssertNil(p.deschide(.zilnic, acum: 0, zi: 5, zar: &z))
-        p.legendare = false; p.diamante = 1000; XCTAssertFalse(p.costum(0, 3))
+        p.diamante = 1000; XCTAssertFalse(p.costum(0, 3))
     }
 
     /// Șansele afișate sunt cele adevărate.

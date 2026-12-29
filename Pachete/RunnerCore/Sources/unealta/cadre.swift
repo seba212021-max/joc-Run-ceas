@@ -1,0 +1,51 @@
+import Foundation
+import Regie
+import RunnerCore
+
+/// Citește modelele dintr-un folder.
+func catalog(_ dosar: String, _ c: [Resurse.Cerere]) -> Catalog {
+    Resurse.catalog(c) { n in FileManager.default.contents(atPath: "\(dosar)/\(n).zm").flatMap(ModelZM.init) }
+}
+
+/// Un cadru în JSON, pentru `unelte/previz/cadre.mjs`.
+func json(_ c: Cadru, _ k: Catalog, asp: Float) -> String {
+    func l(_ a: [Float]) -> String { "[" + a.map { String(format: "%.5g", $0) }.joined(separator: ",") + "]" }
+    func c4(_ v: V3, _ w: Float) -> String { l([v.x, v.y, v.z, w]) }
+    var d: [String] = []
+    func ordine(_ s: Strat) -> Int { switch s { case .cer: 0; case .drum: 1; case .groapa: 2; case .obisnuit: 3; case .transparent: 4 } }
+    for i in c.instante.sorted(by: { ordine(k.intrari[$0.model].strat) < ordine(k.intrari[$1.model].strat) }) {
+        let e = k.intrari[i.model], f = [Strat.cer: 2, .drum: 0, .groapa: 3, .obisnuit: 0, .transparent: 1][e.strat]!
+        d.append("{\"m\":\"\(e.nume)\",\"fel\":\(f),\"M\":\(l(i.loc.matrice()))}")
+    }
+    for g in c.grupuri where g.vizibil && g.model >= 0 {
+        let e = k.intrari[g.model]
+        d.append("{\"m\":\"\(e.nume)\",\"fel\":\(e.strat == .transparent ? 1 : 0),\"rim\":\(e.nume.hasPrefix("p") ? 0.7 : 0.35),\"oase\":\(l(zip(g.oase, e.model.oase).flatMap { $0.matrice(pivot: $1) }))}")
+    }
+    let a = c.atmosfera
+    let u = "{\"curba\":\(l([a.curba.x, a.curba.y, 0, a.ceataDeLa])),\"ceata\":\(c4(a.ceata, 1 / (a.ceataPanaLa - a.ceataDeLa))),\"soare\":\(c4(a.directieSoare, 0)),\"sus\":\(c4(a.sus, 1)),\"jos\":\(c4(a.jos, 1)),\"culSoare\":\(c4(a.soare, 1)),\"rim\":\(a.contur)}"
+    return "{\"ochi\":\(l([c.ochi.x, c.ochi.y, c.ochi.z])),\"tinta\":\(l([c.tinta.x, c.tinta.y, c.tinta.z])),\"ruliu\":\(c.ruliu),\"unghi\":\(c.unghi),\"u\":\(u),\"fundal\":\(l([a.ceata.x, a.ceata.y, a.ceata.z])),\"desene\":[\(d.joined(separator: ","))]}"
+}
+
+/// cadre <modele> <lume> <personaj> <costum> <samanta> <mod> <la secundele…>
+func cadre(_ a: [String]) {
+    let lume = Lume(rawValue: Int(a[1])!)!, p = Int(a[2])!, cst = Int(a[3])!
+    let k = catalog(a[0], Resurse.cursa(lume: lume, personaj: p, costum: cst))
+    var pr = Pregatire(samanta: UInt64(a[4])!, lume: lume)
+    if a[5] == "test" { pr.mod = .test }; if a[5] == "tutorial" { pr.mod = .tutorial }
+    let partida = Partida(Cursa(pr), catalog: k, personaj: p, costum: cst)
+    partida.bot = .perfect(1)
+    // „12.5” = o clipă; „e:hotApare+1.2” = la 1,2 s după un eveniment
+    var clipe: [Double] = [], ev: [(String, Double)] = []
+    for x in a.dropFirst(6) { if x.hasPrefix("e:") { let q = x.dropFirst(2).split(separator: "+"); ev.append((String(q[0]), q.count > 1 ? Double(q[1])! : 0)) } else { clipe.append(Double(x)!) } }
+    clipe.sort()
+    var t = 0.0, iesire: [String] = [], maxT = 0, maxD = 0
+    while t < 420, !clipe.isEmpty || !ev.isEmpty {
+        partida.pas(1.0 / 60); t += 1.0 / 60
+        maxT = max(maxT, partida.triunghiuri); maxD = max(maxD, partida.cadru.instante.count + partida.cadru.grupuri.filter(\.vizibil).count)
+        for e in partida.semnale { let n = "\(e)"; if let i = ev.firstIndex(where: { n.lowercased().contains($0.0) }) { clipe.append(t + ev[i].1); clipe.sort(); ev.remove(at: i) } }
+        if let c = clipe.first, t >= c { clipe.removeFirst(); iesire.append(json(partida.cadru, k, asp: 416 / 496)); FileHandle.standardError.write(Data(String(format: "t %.1f  s %.0f m  %d triunghiuri  %d desene\n", t, partida.cursa.distanta, partida.triunghiuri, partida.cadru.instante.count + partida.cadru.grupuri.filter(\.vizibil).count).utf8)) }
+        if partida.cursa.faza == .lovit { FileHandle.standardError.write(Data("lovit la \(t)\n".utf8)); if clipe.isEmpty { break } }
+    }
+    FileHandle.standardError.write(Data("maxim: \(maxT) triunghiuri, \(maxD) desene, peste: \(partida.peste)\n".utf8))
+    print("[" + iesire.joined(separator: ",\n") + "]")
+}

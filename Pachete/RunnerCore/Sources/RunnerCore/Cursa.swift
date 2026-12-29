@@ -13,7 +13,8 @@ public struct Pregatire: Sendable {
     public var victoriiSef = 0
     public var greutate = 0.0
     public var multiplicator = 1.0
-    public var bonusAur = 0.0
+    /// Lumea și rebirth-urile înmulțesc tot aurul câștigat.
+    public var inmultireAur = 1.0
     public init(samanta: UInt64, lume: Lume) { self.samanta = samanta; self.lume = lume }
     public static let timpContratimp = 90.0
 }
@@ -73,9 +74,11 @@ public final class Cursa {
     public init(_ p: Pregatire) {
         pregatire = p
         zar = Zar(p.samanta &+ 99)
-        generator = Generator(samanta: p.samanta, lume: p.lume, greutate: p.greutate)
+        // testul de performanță pornește direct la viteza maximă
+        let start = p.mod == .test ? Reglaje.distantaMaxim : 0
+        generator = Generator(samanta: p.samanta, lume: p.lume, greutate: p.greutate, start: start)
         evenimente.reserveCapacity(64)
-        if p.mod == .test { urmatorSef = 420; urmatorHot = 150 }
+        if p.mod == .test { alergator = Alergator(s: start); urmatorPunct += (start / 500).rounded(.up) * 500; urmatorSef = start + 620; urmatorHot = start + 150 }
         if p.mod == .tutorial { urmatorSef = .infinity; urmatorHot = .infinity; Self.tutorial(&camp) }
         if p.avantaj == .startCuCasca { porneste(.casca, anunta: false) }
         genereaza()
@@ -127,7 +130,7 @@ public final class Cursa {
         let dt = Reglaje.pas, sVechi = alergator.s
         timp += dt
         incetinire = max(0, incetinire - dt); invincibil = max(0, invincibil - dt)
-        var v = Reglaje.viteza(la: pregatire.mod == .test ? 2400 : alergator.s)
+        var v = Reglaje.viteza(la: alergator.s)
         if pregatire.mod == .tutorial { v = Reglaje.vitezaInitiala }
         if incetinire > 0 { v *= 1 - (1 - Reglaje.incetinire) * incetinire / Reglaje.timpIncetinire }
         viteza = v
@@ -218,7 +221,7 @@ public final class Cursa {
 
     private func adaugaAur(_ n: Double) {
         let personaj = pregatire.avantaj == .aurInPlus ? 0.08 : 0
-        aur += n * (1 + pregatire.bonusAur + personaj)
+        aur += n * pregatire.inmultireAur * (1 + personaj)
         contoare[Contor.aur.rawValue] = Int(aur)
     }
 
@@ -298,9 +301,7 @@ public final class Cursa {
     // MARK: Avionul
 
     private func distantaIn(_ t: Double) -> Double {
-        // viteza crește cu accelerație constantă până la maxim
-        let v0 = Reglaje.viteza(la: alergator.s), v1 = min(Reglaje.vitezaMaxima, v0 + (Reglaje.vitezaMaxima - Reglaje.vitezaInitiala) / Reglaje.timpPanaLaMaxim * t)
-        return pregatire.mod == .test ? Reglaje.vitezaMaxima * t : (v0 + v1) / 2 * t
+        Reglaje.parcurs(de: alergator.s, in: t)
     }
 
     private func decoleaza(_ d: Double) {
@@ -403,7 +404,7 @@ public final class Cursa {
                 evenimente.append(.sefLovit(ramase: sef.viata))
                 if sef.viata == 0 {
                     let n = pregatire.victoriiSef + victorii
-                    let castig = Int(Double(110 + 25 * min(n, 12) + lume.rawValue * 12) * (pregatire.avantaj == .spargeSefi ? 1.3 : 1)), d = 2 + min(3, n / 3)
+                    let castig = Int(Double(110 + 25 * min(n, 12)) * (pregatire.avantaj == .spargeSefi ? 1.3 : 1)), d = 2 + min(3, n / 3)
                     adaugaAur(Double(castig)); diamante += d; creste(.sefi)
                     scor += 1500 * pregatire.multiplicator
                     evenimente.append(.sefInvins(aur: castig, diamante: d))
