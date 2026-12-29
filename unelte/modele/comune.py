@@ -30,10 +30,10 @@ def umbre():
     return m
 
 
-def particule():
-    """0–15 praf, 16–31 scântei, 32–41 foc, 42–47 fum."""
+def particule(care=range(48)):
+    """0–15 praf, 16–31 scântei, 32–41 foc, 42–47 fum. `care` = oasele care au și formă."""
     m = Model("", [(0, 0, 0)] * 48)
-    for i in range(48):
+    for i in care:
         c, l, n = (("#FFFFFF", .55, 5) if i < 16 else (["#FFE45A", "#FFF6C0"][i % 2], 1, 4) if i < 32 else (["#FF7A1A", "#FFC928", "#FF3B2E"][i % 3], 1, 6) if i < 42 else ("#5B5566", .3, 6))
         m.sfera((0, 0, 0), 1, c, n=n, m=3 if n == 6 else 2, os=i, lumina=l)
     return m
@@ -43,13 +43,13 @@ PRAF = ["#F4EEDF", "#A99CFF", "#FFF0C8", "#E6CDA2", "#F2BE8A", "#FFFFFF", "#E08E
 
 
 def praf(lume):
-    """Discuri moi, cu fața la cameră: 0–15 praf, 16–21 fum, 22–25 clipiri în patru colțuri. Transparența scade spre margine."""
-    m = Model("", [(0, 0, 0)] * 26)
-    for i in range(22):
-        c, a = (PRAF[lume], .62) if i < 16 else ("#4B4658", .72); b = len(m.v)
-        m.strung((0, 0, 0), [(1, 0), (.45, .0001), (0, .0002)], c, n=7, rot=(-90, 0, 0), os=i, capace=False, unghi=80)
+    """Discuri moi, cu fața la cameră: 0–9 praf, 10–13 fum, 14–15 clipiri în patru colțuri. Transparența scade spre margine."""
+    m = Model("", [(0, 0, 0)] * 16)
+    for i in range(14):
+        c, a = (PRAF[lume], .62) if i < 10 else ("#4B4658", .72); b = len(m.v)
+        m.strung((0, 0, 0), [(1, 0), (.45, .0001), (0, .0002)], c, n=6, rot=(-90, 0, 0), os=i, capace=False, unghi=80)
         m.m[b:] = [(0.0, 0.0) if (r := math.hypot(v[0], v[1])) > .9 else (a * 1.0 if r > .3 else a * 1.55, 0.0) for v in m.v[b:]]
-    for i in range(22, 26):
+    for i in range(14, 16):
         b = len(m.v); p = [((1 if k % 2 == 0 else .16) * math.cos(k * math.pi / 4), (1 if k % 2 == 0 else .16) * math.sin(k * math.pi / 4)) for k in range(8)]
         bm = bmesh.new(); c = bm.verts.new((0, 0, 0)); q = [bm.verts.new((x, y, 0)) for x, y in p]
         for k in range(8): bm.faces.new((c, q[(k + 1) % 8], q[k]))
@@ -367,7 +367,7 @@ def cer(sus, mijloc, orizont, jos=None, siluete=None, nori=None, soare=None, ste
 
 def lista():
     j = dict(raze=32, distanta=.8, tarie=.6, sol=False); f = dict(coace=False)
-    r = [("aur", aur, (AUR,), f), ("aur2", aur, (AUR2,), f), ("umbre", umbre, (), f), ("particule", particule, (), f), ("confeti", confeti, (), f), ("linii", linii, (), f), ("scut", scut, (), f),
+    r = [("aur", aur, (AUR,), f), ("aur2", aur, (AUR2,), f), ("umbre", umbre, (), f), ("particule", particule, (), f), ("scantei", particule, (range(16, 42),), f), ("praf_vechi", particule, ([*range(16), *range(42, 48)],), f), ("confeti", confeti, (), f), ("linii", linii, (), f), ("scut", scut, (), f),
          ("put_magnet", magnet, (), j), ("put_casca", casca, (), j), ("casca", casca, (True,), j), ("put_aurDublu", aur_dublu, (), j), ("put_avion", avion_putere, (), j), ("put_scorDublu", scor_dublu, (), j),
          ("cheie", cheie, (), j), ("diamant", diamant, (), j), ("portal", portal, (), dict(j, det=.7)), ("bomba", bomba, ("#E0243C",), j), ("bomba_albastra", bomba, ("#2F8CFF", True), j), ("tinta", tinta, (), f), ("sef_jos", sef_jos, (), f), ("sef_inalt", sef_inalt, (), f), ("sef_plin", sef_plin, (), j),
          ("avion", avion, (), dict(j, det=.75)), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.5)),

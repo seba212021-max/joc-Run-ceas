@@ -44,7 +44,7 @@ public final class Partida: Spectacol {
     private var m = M()
     /// Pentru fiecare model, varianta lui de departe (sau tot el, dacă nu are).
     private var simplu = ContiguousArray<Int>()
-    private enum G: Int { case personaj, aur, aur2, particule, confeti, hot, sef, portal, avion, umbre, linii, moale }
+    private enum G: Int { case personaj, aur, aur2, particule, confeti, hot, sef, portal, avion, umbre, linii, moale, vechi }
 
     public init(_ c: Cursa, catalog k: Catalog, personaj: Int, costum: Int) {
         cursa = c; catalog = k
@@ -69,7 +69,7 @@ public final class Partida: Spectacol {
         m.bomba = k["bomba"]; m.sefJos = k["sef_jos"]; m.sefInalt = k["sef_inalt"]; m.sefPlin = k["sef_plin"]; m.tinta = k["tinta"]
         m.obiecte = ["put_magnet", "put_casca", "put_aurDublu", "put_avion", "put_scorDublu", "cheie", "diamant", "", "bomba_albastra"].map { k[$0] }
         m.punct = k["punct"]; m.casca = k["casca"]; m.parasuta = k["parasuta"]; m.scut = k["scut"]
-        for n in [nume, "aur", "aur2", "particule", "confeti", "ciordila", w + "sef", "portal", "avion", "umbre", "linii", "praf_\(c.pregatire.lume.rawValue)"] {
+        for n in [nume, "aur", "aur2", k["scantei"] >= 0 ? "scantei" : "particule", "confeti", "ciordila", w + "sef", "portal", "avion", "umbre", "linii", "praf_\(c.pregatire.lume.rawValue)", "praf_vechi"] {
             cadru.grupuri.append(Grup(model: k[n], oase: ContiguousArray(repeating: .ascuns, count: model(k[n])?.oase.count ?? 1), vizibil: false))
         }
         numere = ContiguousArray(repeating: 0, count: k.intrari.count)
@@ -221,7 +221,7 @@ public final class Partida: Spectacol {
         obstacole(s); aur(s, y); obiecte(s, dt); hotul(s, dt); seful(dt)
 
         // --- efecte
-        praf.pas(dt, inapoi: inainte, in: &cadru.grupuri, G.particule.rawValue, moale: G.moale.rawValue)
+        praf.pas(dt, inapoi: inainte, in: &cadru.grupuri, G.particule.rawValue, moale: G.moale.rawValue, vechi: G.vechi.rawValue)
         confeti.pas(dt, inapoi: inainte * 0.55, in: &cadru.grupuri, G.confeti.rawValue)
         linii(v, y)
         for i in umbra..<24 where cadru.grupuri[G.umbre.rawValue].oase[i].poz.y > -100 { cadru.grupuri[G.umbre.rawValue].oase[i] = .ascuns }
