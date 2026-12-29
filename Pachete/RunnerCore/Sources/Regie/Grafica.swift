@@ -9,8 +9,19 @@ public struct Grafica: OptionSet, Sendable, Hashable {
     public static let contur = Grafica(rawValue: 4)
     /// Monede mai lucioase și o clipire la colectare.
     public static let monede = Grafica(rawValue: 8)
-    public static let toate: Grafica = [.pictograme, .praf, .contur, .monede]
-    public static let nume: [(Grafica, String)] = [(.pictograme, "pictograme"), (.praf, "praf"), (.contur, "contur"), (.monede, "monede")]
+    /// Lumina fiecărei lumi, cu umbre mai colorate și soare mai cald. Doar culori, fără cost.
+    public static let paleta = Grafica(rawValue: 16)
+    /// Ecranul Personaje: podium, fundal simplu și lumină proprie.
+    public static let podium = Grafica(rawValue: 32)
+    /// Cufărul care se scutură și se deschide.
+    public static let cufar = Grafica(rawValue: 64)
+    /// Imaginile lumilor în lista de lumi.
+    public static let diorame = Grafica(rawValue: 128)
+    /// Fiecare personaj are gestul lui când stă.
+    public static let gesturi = Grafica(rawValue: 256)
+    public static let toate: Grafica = [.pictograme, .praf, .contur, .monede, .paleta]
+    public static let nume: [(Grafica, String)] = [(.pictograme, "pictograme"), (.praf, "praf"), (.contur, "contur"), (.monede, "monede"),
+        (.paleta, "paleta"), (.podium, "podium"), (.cufar, "cufar"), (.diorame, "diorame"), (.gesturi, "gesturi")]
     /// Ce este pornit acum. Se schimbă numai între două scene, de pe firul principal.
     nonisolated(unsafe) public static var pornite = toate
     /// Din textul „praf,contur” sau „tot”.

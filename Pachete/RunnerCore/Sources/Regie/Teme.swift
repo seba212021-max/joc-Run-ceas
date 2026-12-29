@@ -18,7 +18,14 @@ public enum Teme {
     ]
     static let bonus = Atmosfera(ceata: rgb(0xFFE3B0), sus: V3(0.72, 0.68, 0.84), jos: V3(0.64, 0.50, 0.58), soare: V3(0.52, 0.44, 0.34))
     /// Culoarea prafului de la pași se ia din modelul de particule; aici doar cât de des apare.
-    public static func atmosfera(_ l: Lume) -> Atmosfera { lumi[l.rawValue] }
+    public static func atmosfera(_ l: Lume) -> Atmosfera {
+        var a = lumi[l.rawValue]; guard Grafica.are(.paleta) else { return a }
+        a.sus = satureaza(a.sus, 1.35) * 1.02; a.jos = satureaza(a.jos, 1.5) * 0.9; a.soare = satureaza(a.soare, 1.2) * 1.18
+        return a
+    }
+    /// Lumina de studio din ecranul Personaje.
+    static let studio = Atmosfera(ceata: rgb(0x0B0B13), sus: V3(0.74, 0.74, 0.92), jos: V3(0.44, 0.36, 0.52), soare: V3(0.70, 0.60, 0.46), directieSoare: V3(0.50, 0.62, 0.60), contur: 0.6, conturPersonaj: 2.4, contrast: 0.22)
+    private static func satureaza(_ c: V3, _ k: Float) -> V3 { let g = (c.x + c.y + c.z) / 3; return V3(repeating: g) + (c - V3(repeating: g)) * k }
 }
 
 /// Numele modelelor de care are nevoie o cursă, cu numărul de copii pregătite din fiecare.
