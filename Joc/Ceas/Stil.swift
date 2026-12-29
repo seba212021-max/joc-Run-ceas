@@ -38,6 +38,10 @@ struct ButonPericol: ButtonStyle {
             .contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed)
     }
 }
+/// Pentru rândurile care își desenează singure fundalul.
+struct Apasare: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View { c.label.contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed) }
+}
 extension View {
     /// Pe un ecran cu mai multe butoane la fel, numai unul primește auriul.
     @ViewBuilder func buton(auriu: Bool, raza: CGFloat = 22) -> some View { if auriu { buttonStyle(ButonAuriu(raza: raza)) } else { buttonStyle(ButonDiscret(raza: raza)) } }
@@ -80,9 +84,9 @@ struct Capsula: View {
     let p: Progres; var feluri: [Moneda2] = [.aur, .diamant]
     private func cat(_ f: Moneda2) -> Int { switch f { case .aur: p.aur; case .diamant: p.diamante; case .cheie: p.chei; case .fragment: p.fragmente } }
     var body: some View {
-        let lung = feluri.reduce(0) { $0 + numar(cat($1)).count } > 9      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas
-        HStack(spacing: lung ? 6 : 8) { ForEach(feluri, id: \.self) { Pret(fel: $0, n: cat($0), m: lung ? 13 : 14) } }
-            .padding(.horizontal, lung ? 7 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
+        let cifre = feluri.reduce(0) { $0 + numar(cat($1)).count }, lung = cifre > 7      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas
+        HStack(spacing: cifre > 9 ? 4 : lung ? 6 : 8) { ForEach(feluri, id: \.self) { Pret(fel: $0, n: cat($0), m: lung ? 13 : 14) } }
+            .padding(.horizontal, lung ? 6 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
     }
 }
 struct Cartonas<C: View>: View {

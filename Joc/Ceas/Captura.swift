@@ -12,6 +12,7 @@ enum Captura {
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let toate = activa && d.bool(forKey: "toate")
+    static let proba = intreg("proba")
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil

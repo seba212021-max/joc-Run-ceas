@@ -48,14 +48,6 @@ struct Obiectiv: View {
         return p.urmatoareaTinta.map { ("\($0.nume): mai ai", $0.lipsa, $0.diamante, false) }
     }
 }
-struct Rotund: View {
-    let semn: String, culori: [Color], bulina: Bool, nume: String, f: () -> Void
-    @Environment(\.jocul) private var joc
-    var body: some View {
-        Button { joc?.apasa(); f() } label: { Image(systemName: semn).font(.joc(18)).frame(width: 46, height: 46) }.buttonStyle(Apasat(culori: culori, raza: 23))
-            .overlay(alignment: .topTrailing) { if bulina { Circle().fill(.red).overlay(Circle().strokeBorder(.white, lineWidth: 1.5)).frame(width: 13, height: 13) } }.accessibilityLabel(nume)
-    }
-}
 extension Progres {
     var sePoateConstrui: Bool { posibileAcum.contains { switch $0 { case .parte, .lumeNoua, .rebirth: true; default: false } } }
 }
@@ -67,19 +59,35 @@ struct Meniu: View {
     static func areNoutati(_ p: Progres) -> Bool { cufarGata(p) || putereGata(p) }
     var body: some View {
         let p = joc.p
-        Pagina(joc: joc, titlu: "Meniu", inapoi: .acasa) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                Placa("Construiește", "hammer.fill", Cul.portocaliu, .cladiri, p.sePoateConstrui); Placa("Personaje", "figure.run", Cul.albastru, .personaje, false)
-                Placa("Lumi", "globe.europe.africa.fill", Cul.verde, .lumi, p.costLumeUrmatoare.map { $0 <= p.diamante } ?? false); Placa("Power-up", "bolt.fill", Cul.cyan, .puteri, Self.putereGata(p))
-                Placa("Cufere", "shippingbox.fill", Cul.portocaliu, .cufere, Self.cufarGata(p)); Placa("Misiuni", "checklist", Cul.mov, .misiuni, false)
-                Placa("Provocări", "flag.checkered", Cul.rosu, .provocari, p.ziProvocare != Magazin.zi && p.curse > 0); Placa("Rebirth", "sparkles", Cul.mov, .insigne, p.costRebirth.map { $0 <= p.diamante } ?? false)
+        Pagina(joc: joc, titlu: "Meniu", inapoi: .acasa, bani: []) {
+            // starea de pe plăci se schimbă singură: „în 3 h” ajunge la „Gata”
+            TimelineView(.periodic(from: .now, by: 20)) { _ in
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible())], spacing: 7) {
+                    Placa("Construiește", "hammer.fill", .cladiri, p.sePoateConstrui, santier(p) ?? "\(Int(p.gata(p.lume) * 100))%")
+                    Placa("Cufere", "shippingbox.fill", .cufere, Self.cufarGata(p), "în \(durata(max(1, p.urmatorulGratuit - Magazin.acum)))")
+                    Placa("Misiuni", "checklist", .misiuni, false, "\(p.misiuni.filter(\.gata).count)/\(p.misiuni.count)")
+                    Placa("Power-up", "bolt.fill", .puteri, Self.putereGata(p), "\(p.niveluri.reduce(0, +) - p.niveluri[Putere.scorDublu.rawValue])/40")
+                    Placa("Personaje", "figure.run", .personaje, false, "\(p.personaje)/10")
+                    Placa("Lumi", "globe.europe.africa.fill", .lumi, p.costLumeUrmatoare.map { $0 <= p.diamante } ?? false, "\(p.lumi)/10")
+                    Placa("Provocări", "flag.checkered", .provocari, p.ziProvocare != Magazin.zi, "mâine")
+                    Placa("Rebirth", "sparkles", .insigne, p.costRebirth.map { $0 <= p.diamante } ?? false, "x\(p.prestigiu + 1)")
+                }
             }
-            Button { joc.apasa(); joc.ecran = .setari } label: { Label("Setări", systemImage: "gearshape.fill").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: Cul.gri))
+            Button { joc.apasa(); joc.ecran = .setari } label: { Label("Setări", systemImage: "gearshape.fill").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(ButonDiscret(raza: 18))
         }
     }
-    private func Placa(_ t: String, _ s: String, _ c: [Color], _ e: Ecran, _ bulina: Bool) -> some View {
-        Button { joc.apasa(); joc.ecran = e } label: { VStack(spacing: 3) { Image(systemName: s).font(.joc(21)).frame(height: 25); Text(t).font(.joc(13)).lineLimit(1).minimumScaleFactor(0.7) }.padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 62) }.buttonStyle(Apasat(culori: c))
-            .overlay(alignment: .topTrailing) { if bulina { Circle().fill(.red).overlay(Circle().strokeBorder(.white, lineWidth: 1.5)).frame(width: 13, height: 13).offset(x: 2, y: -2) } }
+    /// Cât mai durează până se termină prima lucrare.
+    private func santier(_ p: Progres) -> String? {
+        let t = p.santiere.joined().filter { $0 > Magazin.acum }.min()
+        return t.map { "în \(durata($0 - Magazin.acum))" }
+    }
+    private func Placa(_ t: String, _ s: String, _ e: Ecran, _ gata: Bool, _ stare: String) -> some View {
+        Button { joc.apasa(); joc.ecran = e } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 2) { Image(systemName: s).font(.lux(18)).frame(height: 22); Spacer(minLength: 2); Text(gata ? "Gata" : stare).font(.lux(13, gata ? .bold : .medium)).monospacedDigit().foregroundStyle(gata ? Lux.gata : Lux.stins).lineLimit(1) }
+                Text(t).font(.lux(13)).lineLimit(1).fixedSize()
+            }.padding(.horizontal, 7).frame(maxWidth: .infinity, alignment: .leading).frame(height: 64)
+        }.buttonStyle(ButonDiscret(raza: 18)).accessibilityLabel("\(t), \(gata ? "gata" : stare)")
     }
 }
 
@@ -100,7 +108,7 @@ struct Cladiri: View {
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     Inapoi(joc: joc, la: .acasa).padding(.top, -9)
-                    VStack(alignment: .leading, spacing: 4) { Text(f.nume).font(.lux(14, .bold)).foregroundStyle(.white).umbraText().lineLimit(1).minimumScaleFactor(0.93).padding(.leading, 5).frame(width: 107, height: 26, alignment: .leading); Capsula(p: p) }
+                    VStack(alignment: .leading, spacing: 4) { Text(f.nume).font(.lux(13, .bold)).foregroundStyle(.white).umbraText().lineLimit(2).lineSpacing(-1).fixedSize(horizontal: false, vertical: true).frame(width: 90, alignment: .leading).frame(minHeight: 26).padding(.leading, 4); Capsula(p: p) }
                     Spacer(minLength: 0)
                 }.padding(.leading, 6).padding(.top, 13)
                 Spacer()
@@ -119,7 +127,7 @@ struct Cladiri: View {
     private func arata() { joc.privire = Facilitate.din(lume).count > ales ? .parte(ales, parte) : .facilitate(0) }
     private func muta(_ i: Int) { joc.apasa(); ales = i; parte = 0; roata = 0; joc.privire = .facilitate(i) }
     private func alege(_ i: Int, _ f: Facilitate) { guard f.parti.indices.contains(i) else { return }; joc.apasa(); parte = i; roata = Double(i); arata() }
-    private func Sageata(_ s: String, _ da: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.joc(17, .black)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da).padding(.vertical, -4) }
+    private func Sageata(_ s: String, _ da: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.lux(17, .bold)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da).padding(.vertical, -4) }
 
     private func panou(_ p: Progres, _ f: Facilitate, _ q: Int) -> some View {
         let n = p.cladiri[f.id][q]
@@ -170,7 +178,7 @@ struct LumeaUrmatoare: View {
     }
 }
 
-/// Personajele: se văd în 3D, coroana trece de la unul la altul.
+/// Personajele: se văd întregi în 3D, iar jos alegi costumul. Costumul se probează pe loc, înainte de cumpărare.
 struct Personaje: View {
     let joc: Joc
     @State private var i = 0
@@ -178,54 +186,71 @@ struct Personaje: View {
     @State private var roata = 0.0
     @FocusState private var focus: Bool
     var body: some View {
-        let p = joc.p, x = Personaj.toate[i], liber = i < p.personaje, are = liber && p.costume[i][c], cost = Economie.costCostum[c]
-        VStack(spacing: 0) {
-            HStack(spacing: 2) { Inapoi(joc: joc, la: .meniu); Suma(fel: .diamant, n: p.diamante, m: 14).umbraText(); Spacer() }.padding(.leading, 7).padding(.top, 7)
-            Spacer()
-            HStack { Sag("chevron.left", i > 0) { muta(i - 1) }; Spacer(); Sag("chevron.right", i < 9) { muta(i + 1) } }.padding(.horizontal, 3)
-            Spacer()
+        let p = joc.p, x = Personaj.toate[i], liber = i < p.personaje, are = liber && p.costume[i][c]
+        ZStack {
+            HStack { Sag("chevron.left", i > 0, 22) { muta(i - 1) }; Spacer(); Sag("chevron.right", i < 9, 22) { muta(i + 1) } }.padding(.horizontal, 2).padding(.top, 82).frame(maxHeight: .infinity, alignment: .top)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) { Inapoi(joc: joc, la: .meniu); Text(x.nume).font(.lux(17, .bold)).foregroundStyle(.white).umbraText(); Pret(fel: .diamant, n: p.diamante, m: 13).umbraText() }
+                Text(Avantaj(rawValue: i)!.text).font(.lux(13, .medium)).foregroundStyle(.white).umbraText().lineLimit(1).minimumScaleFactor(0.9).frame(maxWidth: .infinity)
+            }.padding(.leading, 6).padding(.trailing, 6).padding(.top, 4).frame(maxHeight: .infinity, alignment: .top)
             VStack(spacing: 4) {
-                Text("\(x.nume), \(x.descriere)").font(.joc(14)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text(Avantaj(rawValue: i)!.text).font(.joc(12, .bold)).foregroundStyle(Cul.aur).lineLimit(1).minimumScaleFactor(0.7)
-                if liber {
-                    HStack(spacing: 5) {
-                        ForEach(0..<4, id: \.self) { k in
-                            Button { joc.apasa(); c = k; arata() } label: { ZStack { Circle().fill(LinearGradient(colors: k == 3 ? Cul.portocaliu : [Cul.albastru, Cul.verde, Cul.mov][k], startPoint: .top, endPoint: .bottom)).frame(width: 26, height: 26); if k == c { Circle().strokeBorder(.white, lineWidth: 2.5).frame(width: 32, height: 32) }; if !p.costume[i][k] { Image(systemName: "lock.fill").font(.joc(12)).foregroundStyle(.white) } }.frame(width: 44, height: 36).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Personaj.costume[i][k])
-                        }
-                    }
-                    if are, p.personaj == i, p.costumAles[i] == c { Label(Personaj.costume[i][c], systemImage: "checkmark.circle.fill").font(.joc(14)).foregroundStyle(.green).frame(height: 30) } else {
-                        let blocat = c == 3 && !p.legendare
-                        Button { joc.alege(personaj: i, costum: c) } label: { HStack(spacing: 5) { Text(blocat ? "După lumea 10" : are ? "Alege" : Personaj.costume[i][c]).font(.joc(15)).lineLimit(1).minimumScaleFactor(0.65); if !are, !blocat { Suma(fel: .diamant, n: cost, m: 14, lipsa: p.diamante < cost) } }.padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: are || (!blocat && p.diamante >= cost) ? Cul.verde : Cul.gri)).disabled(blocat).principal()
-                    }
-                } else { Label("Vine cu \(Lume(rawValue: i)!.nume)", systemImage: "lock.fill").font(.joc(13)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7).frame(height: 44) }
-            }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
+                HStack(spacing: 0) {
+                    Sag("chevron.left", c > 0, 17) { probeaza(c - 1) }
+                    VStack(spacing: 5) {
+                        Text(Personaj.costume[i][c]).font(.lux(15, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.87)
+                        HStack(spacing: 5) { ForEach(0..<4, id: \.self) { k in Capsule().fill(p.costume[i][k] && liber ? Lux.aur : .white.opacity(k == c ? 0.9 : 0.25)).frame(width: k == c ? 16 : 6, height: 5) } }
+                    }.frame(maxWidth: .infinity)
+                    Sag("chevron.right", c < 3, 17) { probeaza(c + 1) }
+                }
+                actiune(p, liber, are)
+            }.padding(.horizontal, 12).padding(.top, 3).padding(.bottom, 12).background(FundPanou()).frame(maxHeight: .infinity, alignment: .bottom)
         }
         .contentShape(Rectangle()).ignoresSafeArea()
         .focusable().focused($focus).digitalCrownRotation($roata, from: 0, through: 9, by: 1, sensitivity: .low, isContinuous: false)
         .onChange(of: roata) { _, v in let n = Int(v.rounded()); if n != i { muta(n) } }
         .gesture(DragGesture(minimumDistance: 14).onEnded { g in if abs(g.translation.width) > abs(g.translation.height) { muta(i + (g.translation.width < 0 ? 1 : -1)) } })
-        .onAppear { focus = true; i = p.personaj; c = p.costumAles[i]; roata = Double(i); joc.privire = .personaj }
+        .onAppear { focus = true; i = p.personaj; c = Captura.proba ?? p.costumAles[i]; roata = Double(i); if Captura.proba == nil { joc.privire = .personaj } else { arata() } }
+    }
+    @ViewBuilder private func actiune(_ p: Progres, _ liber: Bool, _ are: Bool) -> some View {
+        let cost = Economie.costCostum[c], blocat = c == 3 && !p.legendare
+        if !liber { Label("Vine cu \(Lume(rawValue: i)!.nume)", systemImage: "lock.fill").font(.lux(14)).foregroundStyle(Lux.stins).lineLimit(1).minimumScaleFactor(0.93).frame(height: 44) }
+        else if are, p.personaj == i, p.costumAles[i] == c { Label("Îl porți", systemImage: "checkmark.circle.fill").font(.lux(15)).foregroundStyle(Lux.gata).frame(height: 44) }
+        else if are { Button { joc.alege(personaj: i, costum: c) } label: { Text("Alege").font(.lux(16, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(ButonAuriu(raza: 22)).principal() }
+        else if blocat { Label("După lumea 10", systemImage: "lock.fill").font(.lux(14)).foregroundStyle(Lux.stins).frame(height: 44) }
+        else {
+            let ajunge = p.diamante >= cost
+            Button { joc.alege(personaj: i, costum: c) } label: { HStack(spacing: 7) { Text("Cumpără").font(.lux(16, .bold)); Pret(fel: .diamant, n: cost, m: 15, lipsa: !ajunge, culoare: ajunge ? Lux.peAuriu : nil) }.frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: ajunge)
+        }
     }
     private func arata() { joc.privit = (i, c); joc.privire = .personaj }
+    private func probeaza(_ k: Int) { joc.apasa(); c = k; arata() }
     private func muta(_ n: Int) { guard (0..<10).contains(n) else { return }; joc.apasa(); i = n; c = joc.p.costumAles[n]; roata = Double(n); arata() }
-    private func Sag(_ s: String, _ da: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.joc(22, .black)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 50).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da) }
+    private func Sag(_ s: String, _ da: Bool, _ m: CGFloat, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.lux(m, .bold)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da).padding(.vertical, -4) }
 }
 
+/// Lumea curentă are contur auriu, cele deschise arată cât sunt construite, cele blocate sunt stinse.
 struct Lumi: View {
     let joc: Joc
     var body: some View {
         let p = joc.p
-        Pagina(joc: joc, titlu: "Lumi") {
-            if let c = p.costLumeUrmatoare { LumeaUrmatoare(joc: joc, cost: c).clipShape(RoundedRectangle(cornerRadius: 18)) }
+        Pagina(joc: joc, titlu: "Lumi", bani: []) {
+            if let c = p.costLumeUrmatoare { LumeaUrmatoare(joc: joc, cost: c).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)) }
             ForEach(Lume.allCases, id: \.self) { l in
-                let liber = l.rawValue < p.lumi, f = Facilitate.din(l)
+                let liber = l.rawValue < p.lumi, aici = p.lume == l, g = p.gata(l)
                 Button { if liber { joc.alege(lume: l); joc.ecran = .acasa } else { joc.refuza() } } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack { Text("\(l.rawValue + 1). \(l.nume)").font(.joc(15)).lineLimit(1).minimumScaleFactor(0.65); Spacer(); Image(systemName: !liber ? "lock.fill" : p.lume == l ? "checkmark.circle.fill" : "chevron.right").font(.joc(14)) }
-                        if liber { Bara(f: p.gata(l)) }
-                        Text(liber ? "\(Int(p.gata(l) * 100))% construit · aur x\(String(format: "%.1f", p.inmultireAur(l)).replacingOccurrences(of: ".", with: ","))" : "\(f.count) \(f.count == 1 ? "facilitate" : "facilități") · \(Personaj.toate[l.rawValue].nume)").font(.joc(12, .bold)).opacity(0.85)
-                    }.padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                }.buttonStyle(Apasat(culori: !liber ? Cul.gri : p.lume == l ? Cul.verde : Cul.albastru, raza: 15, adanc: 3))
+                    Cartonas(ales: aici) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 5) {
+                                Text(l.nume).font(.lux(15, .bold)).lineLimit(1).minimumScaleFactor(0.87); Spacer(minLength: 2)
+                                if aici { Text("Aici").font(.lux(13, .bold)).foregroundStyle(Lux.aur) } else { Image(systemName: liber ? "chevron.right" : "lock.fill").font(.lux(13)).foregroundStyle(Lux.stins) }
+                            }
+                            if liber {
+                                Bara(f: g)
+                                HStack { Text(g >= 1 ? "Gata" : "\(Int(g * 100))%").foregroundStyle(g >= 1 ? Lux.gata : Lux.stins); Spacer(); Text("aur x\(String(format: "%.1f", p.inmultireAur(l)).replacingOccurrences(of: ".", with: ","))").foregroundStyle(Lux.stins) }.font(.lux(13, .medium))
+                            }
+                        }.foregroundStyle(Lux.text)
+                    }.opacity(liber ? 1 : 0.5)
+                }.buttonStyle(Apasare()).accessibilityLabel("\(l.nume), \(aici ? "lumea curentă" : liber ? "deschisă" : "blocată")")
             }
         }
     }
@@ -233,27 +258,27 @@ struct Lumi: View {
 
 struct Puteri: View {
     let joc: Joc
+    @State private var deschis: Putere?
     var body: some View {
-        let p = joc.p
-        Pagina(joc: joc, titlu: "Power-up") {
-            Suma(fel: .fragment, n: p.fragmente, m: 14)
+        let p = joc.p, prima = Putere.allCases.first { gata($0, p) }
+        Pagina(joc: joc, titlu: "Power-up", bani: [.aur, .fragment]) {
             ForEach(Putere.allCases, id: \.self) { q in
-                let n = p.niveluri[q.rawValue], d = Reglaje.durata(q, nivel: n), c = Economie.costPutere(q, nivel: n), da = c.map { p.aur >= $0.aur && p.fragmente >= $0.fragmente } ?? false
+                let n = p.niveluri[q.rawValue], d = Reglaje.durata(q, nivel: n), c = Economie.costPutere(q, nivel: n)
                 Cartonas {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack { Text(q.nume).font(.joc(16)).foregroundStyle(.white); Spacer(); Text("\(secunde(d)) s").font(.joc(14)).foregroundStyle(Cul.aur) }
-                        Text(Self.ce[q.rawValue]).font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 7) {
+                        TitluDetalii(titlu: q.nume, deschis: deschis == q) { joc.apasa(); deschis = deschis == q ? nil : q } langa: { EmptyView() }
+                        if deschis == q { Nota(Self.ce[q.rawValue] + ". Ține \(secunde(d)) s" + (c == nil ? "." : ", apoi \(secunde(Reglaje.durata(q, nivel: n + 1))) s. Fragmentele se găsesc în cufere.")) }
                         if let c {
-                            Trepte(n: n, din: 10)
-                            Button { joc.putere(q) } label: { HStack(spacing: 8) { Suma(fel: .aur, n: c.aur, m: 14, lipsa: p.aur < c.aur); Suma(fel: .fragment, n: c.fragmente, m: 14, lipsa: p.fragmente < c.fragmente) }.frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: da ? Cul.verde : Cul.gri, adanc: 3))
-                            Text("Următorul nivel: \(secunde(Reglaje.durata(q, nivel: n + 1))) s").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8))
-                        } else { Label(q == .scorDublu ? "Durată fixă" : "La maximum", systemImage: "checkmark.seal.fill").font(.joc(13)).foregroundStyle(.green) }
+                            TrepteLux(n: n, din: 10)
+                            let auriu = q == prima
+                            Button { joc.putere(q) } label: { HStack(spacing: 10) { Pret(fel: .aur, n: c.aur, m: 15, lipsa: p.aur < c.aur, culoare: auriu ? Lux.peAuriu : nil); Pret(fel: .fragment, n: c.fragmente, m: 15, lipsa: p.fragmente < c.fragmente, culoare: auriu ? Lux.peAuriu : nil) }.frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: auriu).accessibilityLabel("Îmbunătățește \(q.nume)")
+                        } else { Text(q == .scorDublu ? "Ține mereu \(secunde(d)) s" : "La maximum").font(.lux(13)).foregroundStyle(q == .scorDublu ? Lux.stins : Lux.gata) }
                     }
                 }
             }
-            Text("Fragmentele se găsesc în cufere.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.7))
         }
     }
+    private func gata(_ q: Putere, _ p: Progres) -> Bool { Economie.costPutere(q, nivel: p.niveluri[q.rawValue]).map { p.aur >= $0.aur && p.fragmente >= $0.fragmente } ?? false }
     private func secunde(_ d: Double) -> String { String(format: d == d.rounded() ? "%.0f" : "%.1f", d).replacingOccurrences(of: ".", with: ",") }
     static let ce = ["Trage aurul de pe toate benzile", "Te salvează de un impact", "Aurul valorează dublu", "Zbori peste tot și strângi aur din cer", "Scorul crește de două ori mai repede"]
 }
@@ -261,19 +286,21 @@ struct Puteri: View {
 struct Cufere: View {
     let joc: Joc
     @State private var castig: Recompensa?
+    @State private var deschis: Cufar?
     var body: some View {
         let p = joc.p
         ZStack {
-            Pagina(joc: joc, titlu: "Cufere") {
+            Pagina(joc: joc, titlu: "Cufere", bani: [.diamant, .cheie]) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let toate = [Cufar.gratuit, .zilnic, .diamant], primul = toate.first { p.poateDeschide($0, acum: Magazin.acum, zi: Magazin.zi) }
                     VStack(spacing: 8) {
-                        ForEach([Cufar.gratuit, .zilnic, .diamant], id: \.self) { c in
+                        ForEach(toate, id: \.self) { c in
                             let da = p.poateDeschide(c, acum: Magazin.acum, zi: Magazin.zi)
                             Cartonas {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack(spacing: 6) { Image(systemName: "shippingbox.fill").font(.joc(20)).foregroundStyle(c == .diamant ? Cul.diamant : c == .zilnic ? Cul.aur : Cul.cheie); Text(c.nume).font(.joc(15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
-                                    Text(c.sanse).font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                                    Button { castig = joc.deschide(c) } label: { eticheta(c, da, p).font(.joc(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: da ? Cul.verde : Cul.gri, adanc: 3))
+                                VStack(alignment: .leading, spacing: 7) {
+                                    TitluDetalii(titlu: c.nume, deschis: deschis == c) { joc.apasa(); deschis = deschis == c ? nil : c } langa: { Image(systemName: "shippingbox.fill").font(.lux(17)).foregroundStyle(c == .diamant ? Lux.diamant : Lux.aur) }
+                                    if deschis == c { Nota(c.sanse) }
+                                    Button { castig = joc.deschide(c) } label: { eticheta(c, da, p, c == primul).font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: c == primul)
                                 }
                             }
                         }
@@ -282,18 +309,18 @@ struct Cufere: View {
             }
             if let r = castig {
                 VStack(spacing: 10) {
-                    Image(systemName: "shippingbox.fill").font(.system(size: 54)).foregroundStyle(LinearGradient(colors: Cul.portocaliu, startPoint: .top, endPoint: .bottom))
-                    Text("Ai găsit").font(.joc(18, .black)).foregroundStyle(.white)
-                    VStack(alignment: .leading, spacing: 5) { if r.aur > 0 { Suma(fel: .aur, n: r.aur, m: 21, plus: true) }; if r.diamante > 0 { Suma(fel: .diamant, n: r.diamante, m: 21, plus: true) }; if r.chei > 0 { Suma(fel: .cheie, n: r.chei, m: 21, plus: true) }; if r.fragmente > 0 { Suma(fel: .fragment, n: r.fragmente, m: 21, plus: true) } }
-                    Button { joc.apasa(); castig = nil } label: { Text("Super!").font(.joc(17)).frame(width: 130, height: 44) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-                }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.opacity(0.96).ignoresSafeArea()).transition(.scale(scale: 0.7).combined(with: .opacity))
+                    Image(systemName: "shippingbox.fill").font(.system(size: 54)).foregroundStyle(Lux.auriu)
+                    Text("Ai găsit").font(.lux(17, .bold)).foregroundStyle(.white)
+                    VStack(alignment: .leading, spacing: 5) { if r.aur > 0 { Pret(fel: .aur, n: r.aur, m: 21, plus: true) }; if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: 21, plus: true) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: 21, plus: true) }; if r.fragmente > 0 { Pret(fel: .fragment, n: r.fragmente, m: 21, plus: true) } }
+                    Button { joc.apasa(); castig = nil } label: { Text("Super!").font(.lux(16, .bold)).frame(width: 140, height: 44) }.buttonStyle(ButonAuriu()).principal()
+                }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea()).transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }.animation(.spring(duration: 0.3), value: castig)
     }
-    @ViewBuilder private func eticheta(_ c: Cufar, _ da: Bool, _ p: Progres) -> some View {
+    @ViewBuilder private func eticheta(_ c: Cufar, _ da: Bool, _ p: Progres, _ auriu: Bool) -> some View {
         switch c {
-        case .diamant: Suma(fel: .cheie, n: Cufar.cheiPentruDiamant, m: 16, lipsa: !da)
-        case .gratuit: Text(da ? "Deschide" : "în \(durata(p.urmatorulGratuit - Magazin.acum))")
+        case .diamant: HStack(spacing: 7) { Text("Deschide"); Pret(fel: .cheie, n: Cufar.cheiPentruDiamant, m: 15, lipsa: !da, culoare: auriu ? Lux.peAuriu : nil) }
+        case .gratuit: Text(da ? "Deschide" : "în \(durata(p.urmatorulGratuit - Magazin.acum))").monospacedDigit()
         default: Text(da ? "Deschide" : "Revino mâine")
         }
     }
@@ -303,39 +330,45 @@ struct Misiuni: View {
     let joc: Joc
     var body: some View {
         let p = joc.p
-        Pagina(joc: joc, titlu: "Misiuni", bani: false) {
-            Text("Scor x\(String(format: "%.2f", p.multiplicator).replacingOccurrences(of: ".", with: ","))").font(.joc(20, .black)).foregroundStyle(Cul.aur)
+        Pagina(joc: joc, titlu: "Misiuni", bani: []) {
             ForEach(Array(p.misiuni.enumerated()), id: \.offset) { _, m in RandMisiune(m: m) }
-            Text(p.seturi + 1 < Economie.multiplicatorMaxim ? "Toate trei gata: +1 la scor, aur, diamante și o cheie." : "Toate trei gata: aur, diamante și o cheie.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center)
-            Cartonas { VStack(alignment: .leading, spacing: 3) { Text("Recorduri").font(.joc(14)).foregroundStyle(.white); Text("\(numar(p.recordScor)) puncte\n\(numar(p.recordMetri)) m într-o cursă\n\(numar(p.curse)) curse, \(numar(p.total[Contor.metri.rawValue])) m în total\n\(p.total[Contor.sefi.rawValue]) șefi învinși").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)) } }
+            Nota(p.seturi + 1 < Economie.multiplicatorMaxim ? "Toate trei gata: +1 la scor, aur, diamante și o cheie." : "Toate trei gata: aur, diamante și o cheie.").multilineTextAlignment(.center)
+            Cartonas {
+                VStack(spacing: 5) {
+                    Rand("Înmulțitor", "x\(String(format: "%.2f", p.multiplicator).replacingOccurrences(of: ".", with: ","))", Lux.aur)
+                    Rand("Record", "\(numar(p.recordScor))"); Rand("Cea mai lungă", "\(numar(p.recordMetri)) m"); Rand("Curse", numar(p.curse)); Rand("În total", "\(numar(p.total[Contor.metri.rawValue])) m"); Rand("Șefi învinși", numar(p.total[Contor.sefi.rawValue]))
+                }
+            }
         }
     }
+    private func Rand(_ a: String, _ b: String, _ c: Color = Lux.text) -> some View { HStack { Text(a).font(.lux(13, .medium)).foregroundStyle(Lux.stins); Spacer(minLength: 2); Text(b).font(.lux(14, .bold)).monospacedDigit().foregroundStyle(c) }.lineLimit(1) }
 }
 
 struct Provocari: View {
     let joc: Joc
+    @State private var deschis = -1
     var body: some View {
         let p = joc.p, facut = p.ziProvocare == Magazin.zi, m = p.recordContratimp[p.lume.rawValue]
-        Pagina(joc: joc, titlu: "Provocări", bani: false) {
+        Pagina(joc: joc, titlu: "Provocări", bani: []) {
             Cartonas {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Provocarea zilei").font(.joc(16)).foregroundStyle(.white)
-                    Text("Același traseu toată ziua. Ajungi la \(Progres.tintaProvocare) m?").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                    if facut { Label("Premiul de azi e luat", systemImage: "checkmark.seal.fill").font(.joc(12)).foregroundStyle(.green) } else { Premiu(r: Recompensa(aur: Int(200 * p.inmultireAur(p.lume)), diamante: 4, chei: 1)) }
-                    Button { joc.start(.zilnic) } label: { Text("Aleargă").font(.joc(16)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: Cul.portocaliu, adanc: 3)).principal()
+                VStack(alignment: .leading, spacing: 8) {
+                    TitluDetalii(titlu: "Provocarea zilei", deschis: deschis == 0) { arata(0) } langa: { EmptyView() }
+                    if deschis == 0 { Nota("Același traseu toată ziua. Premiul vine la \(Progres.tintaProvocare) m.") }
+                    if facut { Label("Premiul de azi e luat", systemImage: "checkmark.circle.fill").font(.lux(13)).foregroundStyle(Lux.gata) } else { Premiu(r: Recompensa(aur: Int(200 * p.inmultireAur(p.lume)), diamante: 4, chei: 1), m: 15) }
+                    Button { joc.start(.zilnic) } label: { Text("Aleargă \(Progres.tintaProvocare) m").font(.lux(16, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: !facut).principal()
                 }
             }
             Cartonas {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Contra cronometru").font(.joc(16)).foregroundStyle(.white)
-                    Text("90 de secunde în \(p.lume.nume). Cât de departe ajungi?").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 6) { ForEach(0..<3, id: \.self) { i in VStack(spacing: 0) { Image(systemName: m >= Progres.medalii[i] ? "medal.fill" : "medal").foregroundStyle([Color(red: 0.85, green: 0.55, blue: 0.3), Color(white: 0.85), Cul.aur][i]).font(.joc(19)); Text("\(Progres.medalii[i]) m").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.8)) }.frame(maxWidth: .infinity) } }
-                    if m > 0 { Text("Record: \(m) m").font(.joc(12)).foregroundStyle(Cul.aur) }
-                    Button { joc.start(.contratimp) } label: { Text("Start").font(.joc(16)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: Cul.rosu, adanc: 3))
+                VStack(alignment: .leading, spacing: 8) {
+                    TitluDetalii(titlu: "Contra timp", deschis: deschis == 1) { arata(1) } langa: { EmptyView() }
+                    if deschis == 1 { Nota("90 de secunde în \(p.lume.nume). Cât de departe ajungi?" + (m > 0 ? " Recordul tău: \(numar(m)) m." : "")) }
+                    HStack(spacing: 4) { ForEach(0..<3, id: \.self) { i in VStack(spacing: 2) { Image(systemName: m >= Progres.medalii[i] ? "medal.fill" : "medal").foregroundStyle(m >= Progres.medalii[i] ? [Color(red: 0.85, green: 0.55, blue: 0.3), Color(white: 0.85), Lux.aur][i] : Lux.stins).font(.lux(18)); Text("\(numar(Progres.medalii[i])) m").font(.lux(13, .medium)).foregroundStyle(Lux.stins).lineLimit(1) }.frame(maxWidth: .infinity) } }
+                    Button { joc.start(.contratimp) } label: { Text("Aleargă 90 s").font(.lux(16, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: facut)
                 }
             }
         }
     }
+    private func arata(_ i: Int) { joc.apasa(); deschis = deschis == i ? -1 : i }
 }
 
 /// Insigna de rebirth, desenată din forma, culoarea și stelele ei.
@@ -346,28 +379,31 @@ struct DesenInsigna: View {
         let c = Color(hue: Double(i.culoare) / 12, saturation: 0.75, brightness: 0.95)
         VStack(spacing: 1) {
             ZStack { Image(systemName: Self.forme[i.forma]).font(.system(size: m)).foregroundStyle(LinearGradient(colors: [.white, c, c.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing)); Image(systemName: Self.semne[(i.forma + i.culoare) % 6]).font(.system(size: m * 0.38, weight: .black)).foregroundStyle(.white).shadow(radius: 1) }.frame(width: m * 1.15, height: m * 1.1)
-            HStack(spacing: 1) { ForEach(0..<min(5, i.stele), id: \.self) { _ in Image(systemName: "star.fill").font(.system(size: m * 0.16)).foregroundStyle(Cul.aur) } }
+            HStack(spacing: 1) { ForEach(0..<min(5, i.stele), id: \.self) { _ in Image(systemName: "star.fill").font(.system(size: m * 0.16)).foregroundStyle(Lux.aur) } }
         }
     }
 }
 struct Insigne: View {
     let joc: Joc
     @State private var sigur = false
+    @State private var deschis = false
     var body: some View {
         let p = joc.p, urm = Insigna(p.prestigiu + 1)
-        Pagina(joc: joc, titlu: "Rebirth") {
+        Pagina(joc: joc, titlu: "Rebirth", bani: [.diamant]) {
             Cartonas {
-                VStack(spacing: 5) {
-                    HStack(spacing: 8) { DesenInsigna(i: urm, m: 46).opacity(0.9); VStack(alignment: .leading, spacing: 2) { Text(urm.nume).font(.joc(14)).foregroundStyle(.white); Text("Aur x\(p.prestigiu + 2)").font(.joc(20, .black)).foregroundStyle(Cul.aur); Text("acum x\(p.prestigiu + 1)").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.75)) }; Spacer() }
-                    Text("O iei de la prima lume, cu mai mult aur pentru totdeauna. Păstrezi personajele, costumele, power-up-urile, diamantele rămase și misiunile.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 9) { DesenInsigna(i: urm, m: 38); VStack(alignment: .leading, spacing: 0) { Text("Aur x\(p.prestigiu + 2)").font(.lux(20, .bold)).foregroundStyle(Lux.aur); Text("acum x\(p.prestigiu + 1)").font(.lux(13, .medium)).foregroundStyle(Lux.stins) }; Spacer(minLength: 0) }
                     if let c = p.costRebirth {
-                        Button { if sigur { joc.rebirth(); sigur = false } else { joc.apasa(); sigur = true } } label: { HStack { Text(sigur ? "Sigur? Apasă iar" : "Rebirth").font(.joc(16)); Suma(fel: .diamant, n: c, m: 15, lipsa: p.diamante < c) }.frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: p.diamante >= c ? (sigur ? Cul.rosu : Cul.mov) : Cul.gri))
-                    } else { Label("Construiește totul în cele 10 lumi. Costă \(Economie.costRebirth(p.prestigiu)) diamante.", systemImage: "lock.fill").font(.joc(12)).foregroundStyle(.white) }
+                        let ajunge = p.diamante >= c, l = HStack(spacing: 7) { Text(sigur ? "Sigur? Apasă iar" : "Rebirth").font(.lux(16, .bold)); if !sigur { Pret(fel: .diamant, n: c, m: 15, lipsa: !ajunge, culoare: ajunge ? Lux.peAuriu : nil) } }.frame(maxWidth: .infinity).frame(height: 44)
+                        if sigur { Button { joc.rebirth(); sigur = false } label: { l }.buttonStyle(ButonPericol()) } else { Button { if ajunge { joc.apasa(); sigur = true } else { joc.refuza() } } label: { l }.buton(auriu: ajunge) }
+                    } else { Nota("Construiește totul în cele 10 lumi. Costă \(Economie.costRebirth(p.prestigiu)) de diamante.") }
+                    TitluDetalii(titlu: "Ce se întâmplă", deschis: deschis) { joc.apasa(); deschis.toggle() } langa: { EmptyView() }
+                    if deschis { Nota("O iei de la prima lume, cu mai mult aur pentru totdeauna. Păstrezi personajele, costumele, power-up-urile, diamantele rămase și misiunile. Primești insigna „\(urm.nume)”.") }
                 }
             }
             if p.prestigiu > 0 {
-                Text("Insignele tale").font(.joc(15)).foregroundStyle(.white)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) { ForEach(Array(p.insigne.enumerated().reversed()), id: \.offset) { _, i in VStack(spacing: 2) { DesenInsigna(i: i, m: 40); Text(i.nume).font(.joc(12)).foregroundStyle(.white).multilineTextAlignment(.center) } } }
+                Text("Insignele tale").font(.lux(15, .bold)).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 5).padding(.top, 3)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) { ForEach(Array(p.insigne.enumerated().reversed()), id: \.offset) { _, i in VStack(spacing: 3) { DesenInsigna(i: i, m: 40); Text(i.nume).font(.lux(13, .medium)).foregroundStyle(Lux.stins).multilineTextAlignment(.center) } } }
             }
         }
     }
@@ -376,13 +412,12 @@ struct InsignaPrimita: View {
     let joc: Joc, i: Insigna
     @State private var mare = false
     var body: some View {
-        VStack(spacing: 6) {
-            Text("REBIRTH!").font(.joc(24, .black)).foregroundStyle(Cul.aur)
-            DesenInsigna(i: i, m: 78).scaleEffect(mare ? 1 : 0.2).rotationEffect(.degrees(mare ? 0 : -200))
-            Text(i.nume).font(.joc(16)).foregroundStyle(.white)
-            Text("De acum, aur x\(joc.p.prestigiu + 1)").font(.joc(14)).foregroundStyle(.white)
-            Button { joc.inchideInsigna(); joc.ecran = .acasa } label: { Text("Mai departe").font(.joc(16)).frame(width: 150, height: 44) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.opacity(0.94).ignoresSafeArea()).onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.45)) { mare = true } }
+        VStack(spacing: 5) {
+            DesenInsigna(i: i, m: 76).scaleEffect(mare ? 1 : 0.2).rotationEffect(.degrees(mare ? 0 : -200))
+            Text(i.nume).font(.lux(15)).foregroundStyle(Lux.stins)
+            Text("Aur x\(joc.p.prestigiu + 1)").font(.lux(26, .bold)).foregroundStyle(Lux.aur)
+            Button { joc.inchideInsigna(); joc.ecran = .acasa } label: { Text("Mai departe").font(.lux(16, .bold)).frame(width: 160, height: 44) }.buttonStyle(ButonAuriu()).principal().padding(.top, 3)
+        }.padding(.top, 26).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea()).onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.45)) { mare = true } }
     }
 }
 
@@ -390,25 +425,24 @@ struct Setari: View {
     let joc: Joc
     var body: some View {
         let s = joc.p.setari
-        Pagina(joc: joc, titlu: "Setări", bani: false) {
+        Pagina(joc: joc, titlu: "Setări", bani: []) {
             Comutator("Sunete", "speaker.wave.2.fill", s.sunet) { $0.sunet.toggle() }
             Comutator("Muzică", "music.note", s.muzica) { $0.muzica.toggle() }
             Comutator("Vibrații", "applewatch.radiowaves.left.and.right", s.vibratii) { $0.vibratii.toggle() }
             Comutator("Coroana schimbă banda", "digitalcrown.horizontal.arrow.clockwise.fill", s.coroana) { $0.coroana.toggle() }
-            Button { joc.apasa(); joc.magazin.schimba { $0.setari.calitate = $0.setari.calitate.map { $0 == 2 ? nil : $0 + 1 } ?? 0 } } label: { Rand("Grafică", "sparkles.tv.fill") { Text(s.calitate.map { Self.trepte[$0] } ?? "Auto: \(Self.trepte[s.calitateMasurata ?? 1])").font(.joc(13)).foregroundStyle(Cul.aur) } }.buttonStyle(.plain)
-            Button { joc.apasa(); joc.ecran = .test } label: { Rand("Test performanță", "speedometer") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
-            Button { joc.start(.tutorial) } label: { Rand("Reia tutorialul", "graduationcap.fill") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
-            Cartonas { VStack(alignment: .leading, spacing: 2) { Text("Semnătura aplicației").font(.joc(14)).foregroundStyle(.white); Text(Semnatura.text).font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true) } }
-            Text("Zori \(Semnatura.versiune)").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.6))
+            Button { joc.apasa(); joc.magazin.schimba { $0.setari.calitate = $0.setari.calitate.map { $0 == 2 ? nil : $0 + 1 } ?? 0 } } label: { Rand("Grafică", "sparkles.tv.fill") { Text(s.calitate.map { Self.trepte[$0] } ?? "Auto: \(Self.trepte[s.calitateMasurata ?? 1])").font(.lux(13)).foregroundStyle(Lux.aur) } }.buttonStyle(Apasare())
+            Button { joc.apasa(); joc.ecran = .test } label: { Rand("Test performanță", "speedometer") { Sageata() } }.buttonStyle(Apasare())
+            Button { joc.start(.tutorial) } label: { Rand("Reia tutorialul", "graduationcap.fill") { Sageata() } }.buttonStyle(Apasare())
+            Cartonas { VStack(alignment: .leading, spacing: 3) { Text("Semnătura aplicației").font(.lux(14)).foregroundStyle(.white); Nota(Semnatura.text) } }
+            Nota("Zori \(Semnatura.versiune)")
         }
     }
     static let trepte = ["Echilibrat", "Înalt", "Ultra"]
+    private struct Sageata: View { var body: some View { Image(systemName: "chevron.right").font(.lux(13)).foregroundStyle(Lux.stins) } }
     private func Rand<V: View>(_ t: String, _ i: String, @ViewBuilder _ v: () -> V) -> some View {
-        Cartonas { HStack(spacing: 7) { Image(systemName: i).font(.joc(15)).foregroundStyle(Cul.diamant).frame(width: 22); Text(t).font(.joc(14)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 2); v().foregroundStyle(.white) }.frame(minHeight: 28) }
+        Cartonas { HStack(spacing: 7) { Image(systemName: i).font(.lux(15)).foregroundStyle(Lux.stins).frame(width: 22); Text(t).font(.lux(14)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 2); v() }.frame(minHeight: 26) }
     }
     private func Comutator(_ t: String, _ i: String, _ pornit: Bool, _ f: @escaping (inout Progres.Setari) -> Void) -> some View {
-        Button { joc.magazin.schimba { f(&$0.setari) }; joc.aplicaSetari(); joc.apasa() } label: { Rand(t, i) { Capsule().fill(pornit ? Color.green : Color(white: 0.35)).frame(width: 36, height: 22).overlay(alignment: pornit ? .trailing : .leading) { Circle().fill(.white).padding(2) } } }.buttonStyle(.plain).accessibilityValue(pornit ? "pornit" : "oprit")
+        Button { joc.magazin.schimba { f(&$0.setari) }; joc.aplicaSetari(); joc.apasa() } label: { Rand(t, i) { Capsule().fill(pornit ? Lux.gata : .white.opacity(0.2)).frame(width: 36, height: 22).overlay(alignment: pornit ? .trailing : .leading) { Circle().fill(.white).padding(2) } } }.buttonStyle(Apasare()).accessibilityValue(pornit ? "pornit" : "oprit")
     }
 }
-private struct CheieJoc: EnvironmentKey { static let defaultValue: Joc? = nil }
-extension EnvironmentValues { var jocul: Joc? { get { self[CheieJoc.self] } set { self[CheieJoc.self] = newValue } } }

@@ -6,7 +6,7 @@ import WatchConnectivity
 struct JocTelefonApp: App {
     @State private var t = Telefon()
     @Environment(\.scenePhase) private var faza
-    var body: some Scene { WindowGroup { Principal(t: t) }.onChange(of: faza) { _, f in if f == .active { t.acum = Date() } } }
+    var body: some Scene { WindowGroup { Principal(t: t).preferredColorScheme(.dark).tint(Lux.aur).fontDesign(.rounded) }.onChange(of: faza) { _, f in if f == .active { t.acum = Date() } } }
 }
 
 /// O copie a progresului, așa cum a venit de pe ceas.
@@ -76,14 +76,20 @@ final class Telefon: NSObject, WCSessionDelegate {
     func session(_ s: WCSession, didReceiveUserInfo u: [String: Any]) { ia(u) }
 }
 
+/// Aceleași culori ca pe ceas.
+enum Lux {
+    static let fundal = LinearGradient(colors: [Color(red: 0.027, green: 0.027, blue: 0.051), Color(red: 0.071, green: 0.067, blue: 0.114)], startPoint: .top, endPoint: .bottom)
+    static let card = Color(red: 0.106, green: 0.102, blue: 0.157), aur = Color(red: 1, green: 0.824, blue: 0.478), gata = Color(red: 0.373, green: 0.851, blue: 0.541), pericol = Color(red: 1, green: 0.42, blue: 0.4)
+}
 struct Principal: View {
     @Bindable var t: Telefon
     @State private var deTrimis: Copie?
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section("Semnătura de 7 zile") {
-                    Label(Semnatura.text, systemImage: (Semnatura.zile ?? 9) <= 1 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill").foregroundStyle((Semnatura.zile ?? 9) <= 1 ? .orange : .primary).id(t.acum)
+                    Label(Semnatura.text, systemImage: (Semnatura.zile ?? 9) <= 1 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill").foregroundStyle((Semnatura.zile ?? 9) <= 1 ? Lux.pericol : .white).id(t.acum)
                     Text("Versiunea \(Semnatura.versiune)").foregroundStyle(.secondary)
                 }
                 Section("Progresul de pe ceas") {
@@ -102,7 +108,9 @@ struct Principal: View {
                     if t.rapoarte.isEmpty { Text("Încă niciun raport.").foregroundStyle(.secondary) }
                     ForEach(t.rapoarte) { r in NavigationLink { DetaliuRaport(r: r) } label: { VStack(alignment: .leading) { Text(r.titlu); Text(r.id).font(.footnote).foregroundStyle(.secondary) } } }
                 } header: { Text("Teste de performanță") } footer: { Text("Pe ceas: Meniu, Setări, Test performanță. Raportul vine singur aici.") }
+                }.listRowBackground(Lux.card)
             }
+            .scrollContentBackground(.hidden).background(Lux.fundal.ignoresSafeArea())
             .navigationTitle("Zori")
             .confirmationDialog("Pui copia asta pe ceas? Progresul de acolo se înlocuiește, după ce confirmi pe ceas.", isPresented: Binding(get: { deTrimis != nil }, set: { if !$0 { deTrimis = nil } }), titleVisibility: .visible) {
                 Button("Trimite pe ceas") { if let c = deTrimis { t.trimite(c) }; deTrimis = nil }; Button("Renunță", role: .cancel) { deTrimis = nil }

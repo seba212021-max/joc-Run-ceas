@@ -133,36 +133,35 @@ final class Colector: @unchecked Sendable {
 struct EcranTest: View {
     let joc: Joc
     var body: some View {
-                Pagina(joc: joc, titlu: "Test", inapoi: .setari, bani: false) {
-                    if let r = joc.ultimulRaport { RandRaport(r: r) }
-                    Text("Un bot aleargă la viteza maximă, cu șeful și toate efectele. Ține ceasul la mână, cu ecranul spre tine, și atinge-l din când în când, ca să nu se stingă.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-                    Button { joc.ruleazaTest(.scurt) } label: { Text("Test de 2 minute").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-                    Button { joc.ruleazaTest(.lung) } label: { Text("Test de 10 minute").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.portocaliu))
-                    Text("Raportul ajunge singur pe iPhone, în aplicația Zori.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-                }
+        Pagina(joc: joc, titlu: "Test", inapoi: .setari, bani: []) {
+            if let r = joc.ultimulRaport { RandRaport(r: r) }
+            Button { joc.ruleazaTest(.scurt) } label: { Text("Test de 2 minute").font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
+            Button { joc.ruleazaTest(.lung) } label: { Text("Test de 10 minute").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
+            Nota("Un bot aleargă la viteza maximă, cu șeful și toate efectele. Ține ceasul la mână, cu ecranul spre tine, și atinge-l din când în când, ca să nu se stingă. Raportul ajunge singur pe iPhone.").padding(.horizontal, 5)
+        }
     }
 }
 struct RandRaport: View {
     let r: Raport
     var body: some View {
         Cartonas {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack { Text("\(z(r.total.fps)) fps").font(.joc(22, .black)).foregroundStyle(r.trecut ? .green : Cul.aur); Spacer(); Text(r.trecut ? "TRECUT" : "SUB PRAG").font(.joc(12, .black)).foregroundStyle(r.trecut ? .green : Cul.aur) }
-                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% din cadre sub", "\(z(r.total.p95ms)) ms"), ("99% din cadre sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor pe cadru", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).foregroundStyle(.white.opacity(0.75)); Spacer(); Text(b).foregroundStyle(.white) }.font(.joc(12, .bold)) }
-                if r.simulator { Text("Simulator: nu dovedește nimic despre ceas.").font(.joc(12, .bold)).foregroundStyle(Cul.aur) }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack { Text("\(z(r.total.fps)) fps").font(.lux(22, .bold)).foregroundStyle(.white); Spacer(); Text(r.trecut ? "Trecut" : "Sub prag").font(.lux(14, .bold)).foregroundStyle(r.trecut ? Lux.gata : Lux.pericol) }
+                if r.simulator { Nota("Simulator: nu dovedește nimic despre ceas.") }
+                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% sub", "\(z(r.total.p95ms)) ms"), ("99% sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).font(.lux(13, .medium)).foregroundStyle(Lux.stins); Spacer(minLength: 2); Text(b).font(.lux(13)).monospacedDigit().foregroundStyle(.white) }.lineLimit(1) }
             }
         }
     }
     private func z(_ x: Double) -> String { String(format: "%.1f", x).replacingOccurrences(of: ".", with: ",") }
 }
-/// Bara subțire de deasupra cursei, cât rulează testul.
+/// Starea testului, jos, cât aleargă botul.
 struct StareTest: View {
     let joc: Joc, t: TestPerformanta
     var body: some View {
-        VStack(spacing: 4) {
-            Text(t.fel == .automat ? "Aleg grafica…" : "\(Int(t.trecut)) / \(Int(t.fel.rawValue)) s · \(Int(t.fps.rounded())) fps").font(.joc(13)).monospacedDigit().foregroundStyle(.white)
-            Bara(f: t.trecut / t.fel.rawValue, h: 5)
-            if t.fel != .automat { Button { joc.opresteTest() } label: { Text("Oprește").font(.joc(13)).frame(width: 90, height: 44) }.buttonStyle(Apasat(culori: Cul.mov, adanc: 3)) }
-        }.padding(.horizontal, 26).padding(.bottom, 10).frame(maxHeight: .infinity, alignment: .bottom)
+        VStack(spacing: 5) {
+            Text(t.fel == .automat ? "Aleg grafica…" : "\(Int(t.trecut)) / \(Int(t.fel.rawValue)) s · \(Int(t.fps.rounded())) fps").font(.lux(13)).monospacedDigit().foregroundStyle(.white).umbraText()
+            Bara(f: t.trecut / t.fel.rawValue)
+            if t.fel != .automat { Button { joc.opresteTest() } label: { Text("Oprește").font(.lux(14)).frame(width: 96, height: 44) }.buttonStyle(ButonDiscret(raza: 22)) }
+        }.padding(.horizontal, 30).padding(.bottom, 10).frame(maxHeight: .infinity, alignment: .bottom)
     }
 }

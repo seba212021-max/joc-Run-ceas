@@ -30,3 +30,6 @@
 - Un singur buton auriu pe ecran. La Construiește este cel cu aur; dacă aurul nu ajunge, dar diamantele da, devine auriu „pe loc”.
 - În cursă, scorul, mesajele și sfaturile din tutorial stau în primele 75 de puncte. Cercurile power-up-urilor stau pe un rând sub picioarele personajului: zona y 75–140, unde apar obstacolele, rămâne liberă, iar lângă personaj ar fi acoperit un obstacol apropiat.
 - Cifrele de pornire, în simulator, Stația spațială, Ultra: testul de 2 minute a dat 60 fps, p99 16,65 ms, 0 cadre pierdute, 36,2 MB, 18.935 de triunghiuri, 24 de desene.
+- Lista ecranelor trece pe sub titlul fix, deci textul nu mai ajunge niciodată sub ceas.
+- „Un singur buton auriu” pe ecranele cu mai multe butoane la fel: primul care se poate face acum. Dacă nu se poate niciunul, nu este niciun buton auriu.
+- Costumele se probează la toate personajele, și la cele blocate. Cumpărarea cere personajul deblocat.

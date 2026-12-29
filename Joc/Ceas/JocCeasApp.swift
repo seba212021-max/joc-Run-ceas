@@ -9,7 +9,7 @@ struct JocCeasApp: App {
     @State private var joc = Joc()
     @Environment(\.scenePhase) private var faza
     var body: some Scene {
-        WindowGroup { Radacina(joc: joc).environment(\.jocul, joc) }
+        WindowGroup { Radacina(joc: joc) }
             .onChange(of: faza) { _, f in if f == .active { joc.inPrimPlan() } else { joc.inFundal() } }
     }
 }
@@ -39,7 +39,7 @@ struct Radacina: View {
             if joc.ecran == .cursa, let t = joc.test { StareTest(joc: joc, t: t) }
             if let i = joc.insignaNoua { InsignaPrimita(joc: joc, i: i) }
             if joc.incarca { Pornire() }
-            if joc.ecran == .cursa, joc.faza == .pregateste { Cul.noapte.ignoresSafeArea().overlay(ProgressView().tint(.white)) }
+            if joc.ecran == .cursa, joc.faza == .pregateste { Lux.fundal.ignoresSafeArea().overlay(ProgressView().tint(Lux.aur)) }
         }
         .background(Color.black.ignoresSafeArea())
         .onAppear { joc.porneste() }
@@ -51,8 +51,8 @@ struct Radacina: View {
 }
 private struct Pornire: View {
     var body: some View {
-        VStack(spacing: 10) { Text("ZORI").font(.joc(44, .black)).foregroundStyle(LinearGradient(colors: Cul.portocaliu, startPoint: .top, endPoint: .bottom)); ProgressView().tint(.white).frame(height: 30) }
-            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.ignoresSafeArea())
+        VStack(spacing: 10) { Text("ZORI").font(.lux(42, .bold)).tracking(3).foregroundStyle(Lux.auriu); ProgressView().tint(Lux.aur).frame(height: 30) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea())
     }
 }
 

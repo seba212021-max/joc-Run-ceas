@@ -23,7 +23,7 @@ struct EcranCursa: View {
             Fulger(a: joc.afisaj)
             switch joc.faza {
             case .pauza: Pauza(joc: joc)
-            case .numara(let n): Text("\(n)").font(.joc(92, .black)).foregroundStyle(.white).umbraText().id(n).transition(.scale(scale: 1.7).combined(with: .opacity)).allowsHitTesting(false)
+            case .numara(let n): Text("\(n)").font(.lux(88, .bold)).foregroundStyle(.white).umbraText().id(n).transition(.scale(scale: 1.7).combined(with: .opacity)).allowsHitTesting(false)
             case .lovit(let c?) where joc.p.tutorialFacut || c > 0: Continua(joc: joc, cost: c)
             case .rezumat: EcranRezumat(joc: joc)
             default: EmptyView()
@@ -92,15 +92,20 @@ private struct Fulger: View {
     var body: some View { Color.white.opacity(alb).ignoresSafeArea().allowsHitTesting(false).onChange(of: a.fulger) { alb = 1; withAnimation(.easeOut(duration: 0.5)) { alb = 0 } } }
 }
 
+/// Distanța și aurul de până acum, sub titlurile din cursă.
+private struct PanaAcum: View {
+    let a: Afisaj
+    var body: some View { HStack(spacing: 12) { Text("\(numar(a.metri)) m").font(.lux(16, .bold)).monospacedDigit().foregroundStyle(.white); Pret(fel: .aur, n: a.aur, m: 16) }.padding(.bottom, 5) }
+}
 private struct Pauza: View {
     let joc: Joc
     var body: some View {
         VStack(spacing: 7) {
-            Text("Pauză").font(.joc(24, .black)).foregroundStyle(.white)
-            HStack(spacing: 10) { Text("\(numar(joc.afisaj.metri)) m").font(.joc(14)).foregroundStyle(.white); Suma(fel: .aur, n: joc.afisaj.aur, m: 14) }
-            Button { joc.reia() } label: { Label("Continuă", systemImage: "play.fill").font(.joc(18)).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-            Button { joc.apasa(); joc.paraseste() } label: { Label("Termină cursa", systemImage: "house.fill").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: Cul.mov))
-        }.padding(.horizontal, 16).frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.opacity(0.72).ignoresSafeArea())
+            Text("Pauză").font(.lux(22, .bold)).foregroundStyle(.white)
+            PanaAcum(a: joc.afisaj)
+            Button { joc.reia() } label: { Text("Continuă").font(.lux(18, .bold)).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(ButonAuriu(raza: 24)).principal()
+            Button { joc.apasa(); joc.paraseste() } label: { Text("Termină cursa").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(ButonDiscret(raza: 22))
+        }.padding(.horizontal, 18).padding(.top, 14).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.negru.opacity(0.78).ignoresSafeArea())
     }
 }
 
@@ -110,20 +115,19 @@ private struct Continua: View {
     @State private var rest = 1.0
     var body: some View {
         VStack(spacing: 7) {
-            Text("Mai alergi?").font(.joc(21, .black)).foregroundStyle(.white)
-            HStack(spacing: 10) { Text("\(numar(joc.afisaj.metri)) m").font(.joc(14)).foregroundStyle(.white); Suma(fel: .aur, n: joc.afisaj.aur, m: 14) }
+            Text("Mai alergi?").font(.lux(20, .bold)).foregroundStyle(.white)
+            PanaAcum(a: joc.afisaj)
             Button { joc.continua() } label: {
-                HStack(spacing: 6) { Text("Continuă").font(.joc(18)); if cost > 0 { Suma(fel: .cheie, n: cost, m: 17) } else { Text("gratis").font(.joc(14)) } }.frame(maxWidth: .infinity).frame(height: 50)
-            }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-            Bara(f: rest, culori: Cul.portocaliu, h: 6).padding(.horizontal, 6)
-            Text("Ai \(joc.p.chei) chei").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.75))
-            Button { joc.renunta() } label: { Text("Vezi ce ai strâns").font(.joc(14)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: Cul.mov))
-        }.padding(.horizontal, 16).frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.opacity(0.66).ignoresSafeArea())
+                HStack(spacing: 7) { Text("Continuă").font(.lux(18, .bold)); if cost > 0 { Pret(fel: .cheie, n: cost, m: 17, culoare: Lux.peAuriu) } else { Text("gratis").font(.lux(14)) } }.frame(maxWidth: .infinity).frame(height: 48)
+            }.buttonStyle(ButonAuriu(raza: 24)).principal()
+            HStack(spacing: 8) { Bara(f: rest, culoare: .white.opacity(0.6)); Pret(fel: .cheie, n: joc.p.chei, m: 13) }.padding(.horizontal, 8).padding(.vertical, 2)
+            Button { joc.renunta() } label: { Text("Vezi ce ai strâns").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(ButonDiscret(raza: 22))
+        }.padding(.horizontal, 18).padding(.top, 14).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.negru.opacity(0.72).ignoresSafeArea())
         .task { withAnimation(.linear(duration: 5)) { rest = 0 }; try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled, case .lovit = joc.faza, !Captura.activa { joc.renunta() } }
     }
 }
 
-/// Finalul: tot ce ai adunat și ce poți îmbunătăți pe loc. „Din nou” rămâne mereu la îndemână.
+/// Finalul: distanța și aurul mari, o recomandare, apoi restul. „Din nou” rămâne mereu la îndemână.
 struct EcranRezumat: View {
     let joc: Joc
     @FocusState private var focus: Bool
@@ -131,39 +135,41 @@ struct EcranRezumat: View {
         let r = joc.rezumat, p = joc.p, posibile = p.posibileAcum
         VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 7) {
-                    VStack(spacing: 0) {
-                        Text(r.record ? "RECORD NOU!" : r.provocareReusita ? "Provocare reușită!" : r.metri == 0 ? "Bravo, știi să alergi!" : "Ce ai adunat").font(.joc(r.record ? 20 : 17, .black)).foregroundStyle(r.record ? Cul.aur : .white).multilineTextAlignment(.center)
-                        if r.metri > 0 { Text("\(numar(r.metri)) m  ·  \(numar(r.scor)) puncte").font(.joc(13, .bold)).foregroundStyle(.white.opacity(0.85)) }
-                        if r.medalie > 0 { HStack(spacing: 3) { ForEach(0..<r.medalie, id: \.self) { _ in Image(systemName: "medal.fill").foregroundStyle(Cul.aur) } }.font(.joc(15)) }
-                    }.padding(.top, 30)
-                    Cartonas {
-                        LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 5) {
-                            Suma(fel: .aur, n: r.aur, m: 17, plus: true)
-                            if r.diamante > 0 { Suma(fel: .diamant, n: r.diamante, m: 17, plus: true) }
-                            if r.chei > 0 { Suma(fel: .cheie, n: r.chei, m: 17, plus: true) }
-                        }
-                        ForEach(Array(r.cufere.enumerated()), id: \.offset) { _, c in Label { Premiu(r: c) } icon: { Image(systemName: "shippingbox.fill").foregroundStyle(Cul.cheie) }.font(.joc(12)).padding(.top, 3) }
-                        if r.setTerminat { Label("Misiuni gata! Scor x\(1 + p.seturi)", systemImage: "checkmark.seal.fill").font(.joc(12)).foregroundStyle(.green).padding(.top, 3) }
+                VStack(spacing: 8) {
+                    VStack(spacing: 1) {
+                        Text(r.record ? "Record nou!" : r.provocareReusita ? "Provocare reușită!" : r.metri == 0 ? "Bravo, știi să alergi!" : "Ai alergat").font(.lux(15, .bold)).foregroundStyle(r.record || r.provocareReusita ? Lux.aur : Lux.stins)
+                        if r.metri > 0 { Text("\(numar(r.metri)) m").font(.lux(34, .bold)).monospacedDigit().foregroundStyle(.white) }
+                        HStack(spacing: 12) { Pret(fel: .aur, n: r.aur, m: 21, plus: true); if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: 17, plus: true) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: 17, plus: true) } }
+                        if r.medalie > 0 { HStack(spacing: 3) { ForEach(0..<r.medalie, id: \.self) { _ in Image(systemName: "medal.fill").foregroundStyle(Lux.aur) } }.font(.lux(15)) }
+                    }.padding(.top, 38).padding(.bottom, 2)
+                    if let i = posibile.first { RandImbunatatire(joc: joc, i: i) } else if let t = p.urmatoareaTinta {
+                        Cartonas { HStack(spacing: 4) { VStack(alignment: .leading, spacing: 0) { Text(t.nume).font(.lux(14)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.93); Text("mai ai nevoie de").font(.lux(13, .medium)).foregroundStyle(Lux.stins) }; Spacer(minLength: 2); Pret(fel: t.diamante ? .diamant : .aur, n: t.lipsa) } }
+                    } else { Cartonas { Nota("Se lucrează la clădiri. Aleargă între timp!") } }
+                    if !r.cufere.isEmpty || r.setTerminat {
+                        Cartonas { VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(r.cufere.enumerated()), id: \.offset) { _, c in HStack(spacing: 7) { Image(systemName: "shippingbox.fill").font(.lux(14)).foregroundStyle(Lux.aur); Premiu(r: c) } }
+                            if r.setTerminat { Label("Misiuni gata! Scor x\(1 + p.seturi)", systemImage: "checkmark.circle.fill").font(.lux(13)).foregroundStyle(Lux.gata) }
+                        } }
                     }
-                    HStack { Text(posibile.isEmpty ? "Următorul pas" : "Poți îmbunătăți").font(.joc(14)).foregroundStyle(.white); Spacer(); Suma(fel: .aur, n: p.aur, m: 13) }.padding(.horizontal, 3)
-                    ForEach(posibile.prefix(6)) { RandImbunatatire(joc: joc, i: $0) }
-                    if posibile.isEmpty, let t = p.urmatoareaTinta {
-                        Cartonas { HStack(spacing: 4) { Text(t.nume).font(.joc(14)).foregroundStyle(.white).lineLimit(2); Spacer(); VStack(alignment: .trailing, spacing: 0) { Text("mai ai nevoie de").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.7)); Suma(fel: t.diamante ? .diamant : .aur, n: t.lipsa, m: 14) } } }
-                    } else if posibile.isEmpty { Cartonas { Text("Se lucrează la clădiri. Aleargă între timp!").font(.joc(13)).foregroundStyle(.white) } }
+                    if posibile.count > 1 {
+                        HStack { Text("Mai poți lua").font(.lux(14)).foregroundStyle(.white); Spacer(); Pret(fel: .aur, n: p.aur, m: 13) }.padding(.horizontal, 5).padding(.top, 3)
+                        ForEach(posibile.dropFirst().prefix(5)) { RandImbunatatire(joc: joc, i: $0) }
+                    }
+                    HStack { Text("Misiuni").font(.lux(14)).foregroundStyle(.white); Spacer(); if r.scor > 0 { Text("\(numar(r.scor)) puncte").font(.lux(13, .medium)).foregroundStyle(Lux.stins) } }.padding(.horizontal, 5).padding(.top, 3)
                     ForEach(Array(p.misiuni.enumerated()), id: \.offset) { _, m in RandMisiune(m: m) }
                 }.padding(.horizontal, 10).padding(.bottom, 8)
             }.defaultScrollAnchor(Captura.jos ? .bottom : .top).focusable().focused($focus).onAppear { focus = true }
+                .overlay(alignment: .top) { LinearGradient(stops: [.init(color: Lux.negru, location: 0), .init(color: Lux.negru, location: 0.7), .init(color: Lux.negru.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).frame(height: 40).allowsHitTesting(false) }
             HStack(spacing: 8) {
-                Button { joc.apasa(); joc.inapoiAcasa() } label: { Image(systemName: "house.fill").font(.joc(18)).frame(width: 48, height: 46) }.buttonStyle(Apasat(culori: Cul.mov)).accessibilityLabel("Acasă")
-                Button { joc.dinNou() } label: { Label("Din nou", systemImage: "arrow.clockwise").font(.joc(18)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
-            }.padding(.horizontal, 16).padding(.top, 5).padding(.bottom, 12).background(Cul.noapte.ignoresSafeArea())
-        }.background(Cul.noapte.opacity(0.80).ignoresSafeArea()).ignoresSafeArea(edges: .bottom)
+                Button { joc.apasa(); joc.inapoiAcasa() } label: { Image(systemName: "house.fill").font(.lux(17)).frame(width: 48, height: 46) }.buttonStyle(ButonDiscret()).accessibilityLabel("Acasă")
+                Button { joc.dinNou() } label: { Text("Din nou").font(.lux(18, .bold)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
+            }.padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 12).background(Lux.panou)
+        }.background(Lux.negru).ignoresSafeArea()
     }
 }
 struct Premiu: View {
     let r: Recompensa; var m: CGFloat = 13
-    var body: some View { HStack(spacing: 6) { if r.aur > 0 { Suma(fel: .aur, n: r.aur, m: m) }; if r.diamante > 0 { Suma(fel: .diamant, n: r.diamante, m: m) }; if r.chei > 0 { Suma(fel: .cheie, n: r.chei, m: m) }; if r.fragmente > 0 { Suma(fel: .fragment, n: r.fragmente, m: m) } } }
+    var body: some View { HStack(spacing: 6) { if r.aur > 0 { Pret(fel: .aur, n: r.aur, m: m) }; if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: m) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: m) }; if r.fragmente > 0 { Pret(fel: .fragment, n: r.fragmente, m: m) } } }
 }
 /// O îmbunătățire care se cumpără dintr-o atingere.
 struct RandImbunatatire: View {
@@ -178,14 +184,13 @@ struct RandImbunatatire: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: semn).font(.joc(17)).frame(width: 24)
-                VStack(alignment: .leading, spacing: 0) { Text(nume).font(.joc(14)).lineLimit(1).minimumScaleFactor(0.7); Text(detaliu).font(.joc(12, .bold)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.7) }
+                Image(systemName: semn).font(.lux(16)).foregroundStyle(Lux.aur).frame(width: 24)
+                VStack(alignment: .leading, spacing: 0) { Text(nume).font(.lux(14)).lineLimit(1).minimumScaleFactor(0.93); Text(detaliu).font(.lux(13, .medium)).foregroundStyle(Lux.stins).lineLimit(1) }
                 Spacer(minLength: 2); pret
-            }.padding(.horizontal, 9).frame(minHeight: 46)
-        }.buttonStyle(Apasat(culori: culori, raza: 14, adanc: 3))
+            }.padding(.horizontal, 10).frame(minHeight: 48)
+        }.buttonStyle(ButonDiscret(raza: 18))
     }
     private var semn: String { switch i { case .parte: "hammer.fill"; case .putere: "bolt.fill"; case .lumeNoua: "globe.europe.africa.fill"; case .rebirth: "sparkles" } }
-    private var culori: [Color] { switch i { case .parte: Cul.portocaliu; case .putere: Cul.albastru; default: Cul.mov } }
     private var nume: String { switch i { case .parte(let f, let q, _): Facilitate.toate[f].parti[q]; case .putere(let q, _, _): q.nume; case .lumeNoua(let l, _): l.nume; case .rebirth: "Rebirth" } }
     private var detaliu: String {
         switch i {
@@ -197,9 +202,9 @@ struct RandImbunatatire: View {
     }
     @ViewBuilder private var pret: some View {
         switch i {
-        case .parte(_, _, let c): Suma(fel: .aur, n: c, m: 13)
-        case .putere(_, let c, let f): VStack(alignment: .trailing, spacing: 1) { Suma(fel: .aur, n: c, m: 12); Suma(fel: .fragment, n: f, m: 12) }
-        case .lumeNoua(_, let d), .rebirth(let d): Suma(fel: .diamant, n: d, m: 13)
+        case .parte(_, _, let c): Pret(fel: .aur, n: c, m: 13)
+        case .putere(_, let c, let f): VStack(alignment: .trailing, spacing: 1) { Pret(fel: .aur, n: c, m: 13); Pret(fel: .fragment, n: f, m: 13) }
+        case .lumeNoua(_, let d), .rebirth(let d): Pret(fel: .diamant, n: d, m: 13)
         }
     }
 }
@@ -207,8 +212,8 @@ struct RandMisiune: View {
     let m: Misiune
     var body: some View {
         Cartonas {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack { Text(m.text).font(.joc(13)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true); Spacer(); if m.gata { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.joc(15)) } else { Text("\(numar(m.progres))/\(numar(m.tinta))").font(.joc(12)).foregroundStyle(.white.opacity(0.8)).fixedSize() } }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack { Text(m.text).font(.lux(14)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); if m.gata { Image(systemName: "checkmark.circle.fill").foregroundStyle(Lux.gata).font(.lux(16)) } else { Text("\(numar(m.progres))/\(numar(m.tinta))").font(.lux(13, .medium)).monospacedDigit().foregroundStyle(Lux.stins).fixedSize() } }
                 Bara(f: Double(m.progres) / Double(m.tinta))
             }
         }

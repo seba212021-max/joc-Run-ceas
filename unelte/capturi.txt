@@ -61,3 +61,5 @@ cladiri-gata-lucru|10|-ecran cladiri -parte 1
 cladiri-sarac|10|-ecran cladiri -lume 6 -sarac 1
 cladiri-3|10|-ecran cladiri -lume 3 -parte 5
 acasa-9|10|-lume 9
+personaje-proba|10|-ecran personaje -proba 1
+personaje-sarac|10|-ecran personaje -lume 4 -personaj 2 -proba 2 -sarac 1
