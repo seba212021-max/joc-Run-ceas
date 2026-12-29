@@ -8,4 +8,4 @@ D=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(
 xcrun simctl boot "$D"; lim 300 xcrun simctl bootstatus "$D" -b >/dev/null
 lim 120 xcrun simctl install "$D" build/tel/Build/Products/Release-iphonesimulator/JocTelefon.app
 lim 120 xcrun simctl launch "$D" ro.zori.alergare -captura 1; sleep 8
-lim 60 xcrun simctl io "$D" screenshot "$1/telefon.png"
+lim 180 xcrun simctl io "$D" screenshot "$1/telefon.png"

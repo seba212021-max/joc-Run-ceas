@@ -115,7 +115,7 @@ struct TitluDetalii<V: View>: View {
     let titlu: String, deschis: Bool, f: () -> Void; @ViewBuilder let langa: V
     var body: some View {
         Button(action: f) {
-            HStack(spacing: 6) { langa; Text(titlu).font(.lux(15, .bold)).foregroundStyle(Lux.text).lineLimit(1).minimumScaleFactor(0.87); Spacer(minLength: 2); Image(systemName: deschis ? "chevron.up" : "info.circle").font(.lux(14)).foregroundStyle(Lux.stins) }.frame(minHeight: 44).contentShape(Rectangle())
+            HStack(spacing: 6) { langa; Text(titlu).font(.lux(15, .bold)).foregroundStyle(Lux.text).lineLimit(2).lineSpacing(-2); Spacer(minLength: 2); Image(systemName: deschis ? "chevron.up" : "info.circle").font(.lux(14)).foregroundStyle(Lux.stins) }.frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).padding(.vertical, -6).accessibilityHint(deschis ? "Ascunde detaliile" : "Arată detaliile")
     }
 }

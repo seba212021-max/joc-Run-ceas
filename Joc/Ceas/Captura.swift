@@ -55,6 +55,15 @@ enum Captura {
         while t < inca, c.faza == .alearga { s.pas(1.0 / 60); t += 1.0 / 60 }
         return true
     }
+    private static let inceput = Date()
+    /// Schimbările de ecran și cine le-a cerut, în Documents/ecrane.txt; numai la capturi.
+    static func noteaza(_ s: String) {
+        guard activa else { return }
+        let f = URL.documentsDirectory.appending(path: "ecrane.txt"), t = String(format: "%.2f", Date().timeIntervalSince(inceput))
+        let linie = "\(t) s \(s) | \(ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " ")) | \(Thread.callStackSymbols.dropFirst(2).prefix(6).map { $0.split(separator: " ").dropFirst(3).first.map(String.init) ?? "" }.joined(separator: " < "))\n"
+        let vechi = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        try? (vechi + linie).write(to: f, atomically: true, encoding: .utf8)
+    }
     @MainActor static func pregateste(_ j: Joc) {
         guard activa else { return }
         let e: [String: Ecran] = ["meniu": .meniu, "cladiri": .cladiri, "lumi": .lumi, "personaje": .personaje, "puteri": .puteri, "cufere": .cufere, "misiuni": .misiuni, "provocari": .provocari, "insigne": .insigne, "setari": .setari, "test": .test]

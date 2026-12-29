@@ -64,5 +64,8 @@ acasa-9|10|-lume 9
 personaje-proba|10|-ecran personaje -proba 1
 personaje-sarac|10|-ecran personaje -lume 4 -personaj 2 -proba 2 -sarac 1
 cufar-deschis|8|-ecran cufere -cufar 1
+cufar-inchis|8|-ecran cufere
+cufar-deschis-2|5|-ecran cufere -cufar 1
 lumi-toate|9|-ecran lumi -progres tot
 hot-1|14|-ecran cursa -bot 1 -lume 1 -personaj 1 -samanta 11 -pana hot -inca 1
+cufar-deschis-3|8|-ecran cufere -cufar 1

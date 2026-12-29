@@ -17,10 +17,11 @@ lanseaza -captura 1; sleep 15      # prima pornire încălzește simulatorul
 lanseaza; sleep 6; lim 60 xcrun simctl io "$D" screenshot "$OUT/prima-pornire-1.png" >/dev/null 2>&1; sleep 14; lim 60 xcrun simctl io "$D" screenshot "$OUT/prima-pornire-2.png" >/dev/null 2>&1
 grep -vE '^\s*(#|$)' "$LISTA" > "$OUT/.lista"
 while IFS='|' read -r nume secunde arg <&3; do
-  rm -f "$DATE/raport.json"; # shellcheck disable=SC2086
+  rm -f "$DATE/raport.json" "$DATE/ecrane.txt"; # shellcheck disable=SC2086
   lanseaza -captura 1 $arg; sleep "$secunde"
   lim 60 xcrun simctl io "$D" screenshot "$OUT/$nume.png" >/dev/null 2>&1 || { echo "captura $nume a eșuat"; exit 1; }
   if [ -f "$DATE/raport.json" ]; then cp "$DATE/raport.json" "$OUT/$nume.json"; echo "$nume: $(cat "$OUT/$nume.json")"; else echo "$nume"; fi
+  if [ -f "$DATE/ecrane.txt" ] && [ "$(wc -l < "$DATE/ecrane.txt")" -gt 1 ]; then echo "  mai multe ecrane la $nume:"; cut -c1-900 "$DATE/ecrane.txt" | head -12; fi
 done 3< "$OUT/.lista"
 rm -f "$OUT/.lista"
 # Actualizarea: un progres avansat, salvat de joc, trebuie să rămână întreg după o instalare peste
