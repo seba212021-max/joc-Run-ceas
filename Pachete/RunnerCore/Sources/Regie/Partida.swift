@@ -20,6 +20,7 @@ public final class Partida: Spectacol {
     private let animator: Animator, animHot: Animator
     /// Efectele cu cost în cursă apar numai pe Ultra.
     private var stralucesc: Bool { calitate == 2 && Grafica.are(.monede) && cadru.grupuri[G.moale.rawValue].model >= 0 }
+    private var grafica = Grafica.pornite
     private var praf = Particule(confeti: false), confeti = Particule(confeti: true)
     private var rest = 0.0
     private var sV = 0.0, xV = 0.0, yV = 0.0
@@ -31,7 +32,7 @@ public final class Partida: Spectacol {
     private var sefCade: Float = 0, sefX: Float = 0
     private var numere = ContiguousArray<Int>()
     private var umbra = 0
-    private let atmLume: Atmosfera
+    private var atmLume: Atmosfera
     private let capCentru: V3, capRaza: Float
 
     // modele, căutate o singură dată
@@ -167,6 +168,7 @@ public final class Partida: Spectacol {
         cadru.instante.removeAll(keepingCapacity: true)
 
         // --- atmosfera
+        if grafica != Grafica.pornite { grafica = Grafica.pornite; atmLume = Teme.atmosfera(cursa.pregatire.lume) }
         var atm = c.inBonus ? Teme.bonus : atmLume
         atm.curba.x = 0.00085 * sin(Float(s.truncatingRemainder(dividingBy: 1200)) / 1200 * 4 * .pi)
         if calitate == 2 {

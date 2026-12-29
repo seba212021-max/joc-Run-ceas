@@ -61,6 +61,7 @@ enum Captura {
         case "tutorial": j.start(.tutorial)
         case "perf": j.ruleazaTest(.automat)
         case "perf120": j.ruleazaTest(.scurt)
+        case "perfgrafica": j.ruleazaTest(.comparatie)
         case let x?: if let q = e[x] { j.ecran = q }
         default: break
         }

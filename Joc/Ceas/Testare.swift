@@ -29,12 +29,18 @@ struct Raport: Codable, Equatable {
     var msProcesorPeCadru = 0.0, msProcesorToatePeCadru = 0.0, msProcesorMaxim = 0.0, triunghiuriMaxim = 0, deseneMaxim = 0, memorieMaximaMB = 0.0
     var temperaturaLaStart = "", temperaturaMaxima = "", lowPower = false, intreruperi = 0
     var trecut = false
+    /// Numai la comparație: aceeași cursă, cu grafica schimbată din 12 în 12 secunde. Rapoartele vechi nu au câmpul.
+    struct Varianta: Codable, Equatable { var nume = "", secunde = 0.0, fps = 0.0, unuLaSutaJos = 0.0, p99ms = 0.0, pierdute = 0, jocMs = 0.0, procesorMs = 0.0 }
+    var comparatie: [Varianta]?
 }
 
 /// Botul aleargă la viteza maximă, în lumea cea mai grea, iar jocul se măsoară singur.
 @MainActor @Observable
 final class TestPerformanta {
-    enum Fel: Double { case scurt = 120, lung = 600, automat = 9 }
+    enum Fel: Double { case scurt = 120, lung = 600, automat = 9, comparatie = 360 }
+    /// Grafica veche, fiecare îmbunătățire singură, apoi toate. Cinci runde alternate a câte 12 s.
+    static let variante: [(String, Grafica)] = [("veche", [])] + Grafica.nume.filter { Grafica.inCursa.contains($0.0) }.map { ("+ " + $0.1, $0.0) } + [("toate", Grafica.inCursa)]
+    static let felie = 12.0
     static var lume: Lume { Fisiere.model("l9_cer") != nil ? .statie : .cartier }
     let fel: Fel
     private(set) var trecut = 0.0
@@ -49,19 +55,28 @@ final class TestPerformanta {
 
     func porneste(_ j: Joc, treapta: Int? = nil, gata: @escaping @MainActor (Raport) -> Void) {
         joc = j; j.test = self
-        let t = treapta ?? j.calitateAleasa, start = Termic.nume, sec = fel.rawValue
+        let t = fel == .comparatie ? 2 : treapta ?? j.calitateAleasa, start = Termic.nume, sec = fel.rawValue
         j.start(.test)
         lucru = Task { [self] in
             // se așteaptă încărcarea și încălzirea shaderelor
             while j.faza != .alearga { try? await Task.sleep(for: .milliseconds(50)); if Task.isCancelled { return } }
             j.motor.cere { ($0.spectacol as? Partida)?.calitate = t }; j.antialias = t
             try? await Task.sleep(for: .seconds(1.5)); if Task.isCancelled { return }
-            let c = Colector(); c.durataTinta = sec; j.motor.cere { $0.colector = c }
+            let c = Colector(), pornite = Grafica.pornite, nv = Self.variante.count; c.durataTinta = sec
+            var felia = -1, procesorFelii = [Double](repeating: 0, count: nv), procesorFelie = Self.secundeProcesor
+            // grafica aleasă se pune la loc oricum s-ar termina testul
+            defer { if fel == .comparatie { j.motor.cere { _ in Grafica.pornite = pornite } } }
+            j.motor.cere { $0.colector = c }
             let procesor = Self.secundeProcesor
             var mem = 0.0, cald = start, intreruperi = 0, ultim = 0, grad = ProcessInfo.processInfo.thermalState.rawValue
             while true {
                 try? await Task.sleep(for: .milliseconds(500)); if Task.isCancelled { j.motor.cere { $0.colector = nil }; return }
                 let d = await citeste(j, c)
+                if fel == .comparatie, Int(d.total.durata / Self.felie) != felia, d.total.durata < sec {
+                    let acum = Self.secundeProcesor; if felia >= 0 { procesorFelii[felia % nv] += acum - procesorFelie }; procesorFelie = acum
+                    felia = Int(d.total.durata / Self.felie); let k = felia % nv, g = Self.variante[k].1
+                    j.motor.cere { _ in Grafica.pornite = pornite.subtracting(.inCursa).union(g); c.trece(la: k) }
+                }
                 trecut = d.total.durata; fps = d.total.fps; mem = max(mem, Self.memorieMB)
                 if ProcessInfo.processInfo.thermalState.rawValue > grad { grad = ProcessInfo.processInfo.thermalState.rawValue; cald = Termic.nume }
                 if j.faza == .pauza { if ultim != -1 { intreruperi += 1; ultim = -1 } } else { ultim = 0 }
@@ -77,6 +92,14 @@ final class TestPerformanta {
                     r.msProcesorPeCadru = (d.ms / Double(max(1, d.n)) * 1000).rounded() / 1000; r.msProcesorToatePeCadru = ((Self.secundeProcesor - procesor) * 1e6 / Double(max(1, d.n))).rounded() / 1000; r.msProcesorMaxim = (d.msMax * 100).rounded() / 100; r.triunghiuriMaxim = d.tri; r.deseneMaxim = d.des; r.memorieMaximaMB = (mem * 10).rounded() / 10
                     r.temperaturaLaStart = start; r.temperaturaMaxima = cald; r.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled; r.intreruperi = intreruperi
                     r.trecut = r.total.trecut && r.ultimulMinut.trecut
+                    if fel == .comparatie {
+                        procesorFelii[felia % nv] += Self.secundeProcesor - procesorFelie
+                        let parti = await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: c.parti) } }
+                        r.comparatie = zip(Self.variante, parti).enumerated().map { i, x in
+                            let q = Raport.Cifre(x.1.m), n = Double(max(1, x.1.n))
+                            return .init(nume: x.0.0, secunde: q.secunde, fps: q.fps, unuLaSutaJos: q.unuLaSutaJos, p99ms: q.p99ms, pierdute: q.pierdute, jocMs: (x.1.ms / n * 1000).rounded() / 1000, procesorMs: (procesorFelii[i] * 1e6 / Double(max(1, x.1.toate))).rounded() / 1000)
+                        }
+                    }
                     raport = r; gata(r); return
                 }
             }
@@ -117,17 +140,23 @@ final class TestPerformanta {
 /// Adună măsurătorile pe firul de randare, fără alocări.
 final class Colector: @unchecked Sendable {
     var total = Masuratoare(), minut = Masuratoare(), ms = 0.0, msMax = 0.0, n = 0, triunghiuri = 0, desene = 0
-    private var inceputMinut = 0.0, precedent = Masuratoare(), arePrecedent = false
+    /// Pentru comparație: măsurători separate pe variante.
+    struct Parte: Sendable { var m = Masuratoare(), ms = 0.0, n = 0, toate = 0 }
+    private(set) var parti = [Parte](repeating: Parte(), count: TestPerformanta.variante.count)
+    private var activa = -1, sarite = 0
+    /// Primele cadre de după schimbare nu se pun la socoteală.
+    func trece(la k: Int) { activa = k; sarite = 30; parti[k].m.intrerupe() }
     func cadru(la t: Double, ms m: Double, triunghiuri q: Int, desene d: Int) {
         total.cadru(la: t); minut.cadru(la: t)
         // „ultimul minut” = ultima fereastră de 60 s; la scurgerea ei începe alta
         if minut.durata >= 60, fereastraNoua { minut = Masuratoare() }
+        if activa >= 0 { parti[activa].toate += 1; if sarite > 0 { sarite -= 1 } else { parti[activa].m.cadru(la: t); parti[activa].ms += m; parti[activa].n += 1 } }
         ms += m; msMax = max(msMax, m); n += 1; triunghiuri = max(triunghiuri, q); desene = max(desene, d)
     }
     /// Fereastra se închide numai dacă mai urmează încă un minut întreg.
     var fereastraNoua: Bool { total.durata + 60 <= durataTinta }
     var durataTinta = 600.0
-    func intrerupe() { total.intrerupe(); minut.intrerupe() }
+    func intrerupe() { total.intrerupe(); minut.intrerupe(); if activa >= 0 { parti[activa].m.intrerupe() } }
 }
 
 struct EcranTest: View {
@@ -137,6 +166,8 @@ struct EcranTest: View {
             if let r = joc.ultimulRaport { RandRaport(r: r) }
             Button { joc.ruleazaTest(.scurt) } label: { Text("Test de 2 minute").font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
             Button { joc.ruleazaTest(.lung) } label: { Text("Test de 10 minute").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
+            Button { joc.ruleazaTest(.comparatie) } label: { Text("Grafica veche / nouă").font(.lux(15)).lineLimit(1).minimumScaleFactor(0.87).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
+            Nota("Comparația ține 6 minute și arată cât costă fiecare îmbunătățire.").padding(.horizontal, 5)
             Nota("Un bot aleargă la viteza maximă, cu șeful și toate efectele. Ține ceasul la mână, cu ecranul spre tine, și atinge-l din când în când, ca să nu se stingă. Raportul ajunge singur pe iPhone.").padding(.horizontal, 5)
         }
     }
@@ -148,11 +179,16 @@ struct RandRaport: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack { Text("\(z(r.total.fps)) fps").font(.lux(22, .bold)).foregroundStyle(.white); Spacer(); Text(r.trecut ? "Trecut" : "Sub prag").font(.lux(14, .bold)).foregroundStyle(r.trecut ? Lux.gata : Lux.pericol) }
                 if r.simulator { Nota("Simulator: nu dovedește nimic despre ceas.") }
-                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% sub", "\(z(r.total.p95ms)) ms"), ("99% sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).font(.lux(13, .medium)).foregroundStyle(Lux.stins); Spacer(minLength: 2); Text(b).font(.lux(13)).monospacedDigit().foregroundStyle(.white) }.lineLimit(1) }
+                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% sub", "\(z(r.total.p95ms)) ms"), ("99% sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in rand(a, b) }
+                if let v = r.comparatie {
+                    Text("Fps · joc · procesor").font(.lux(13, .bold)).foregroundStyle(Lux.text).padding(.top, 4)
+                    ForEach(v, id: \.nume) { x in rand(x.nume, "\(z(x.fps)) · \(z(x.jocMs, 2)) · \(z(x.procesorMs, 2))") }
+                }
             }
         }
     }
-    private func z(_ x: Double) -> String { String(format: "%.1f", x).replacingOccurrences(of: ".", with: ",") }
+    private func rand(_ a: String, _ b: String) -> some View { HStack { Text(a).font(.lux(13, .medium)).foregroundStyle(Lux.stins); Spacer(minLength: 2); Text(b).font(.lux(13)).monospacedDigit().foregroundStyle(.white) }.lineLimit(1) }
+    private func z(_ x: Double, _ n: Int = 1) -> String { String(format: "%.\(n)f", x).replacingOccurrences(of: ".", with: ",") }
 }
 /// Starea testului, jos, cât aleargă botul.
 struct StareTest: View {

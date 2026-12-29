@@ -60,7 +60,8 @@ func buget(_ a: [String]) {
             var pr = Pregatire(samanta: 9, lume: l); pr.mod = .test
             let p = Partida(Cursa(pr), catalog: k, personaj: l.rawValue, costum: 0); p.bot = .perfect(1); p.calitate = q
             var t = [Int](), d = 0, varf = 0; var s = 0.0, lista = ""
-            while s < sec { p.pas(1.0 / 60); s += 1.0 / 60; t.append(p.triunghiuri)
+            while s < sec { if Int(s * 60) % 5400 == 2400 { for q in Putere.allCases where q != .avion { p.cursa.daPutere(q) } }      // la 90 s, toate puterile deodată
+                p.pas(1.0 / 60); s += 1.0 / 60; t.append(p.triunghiuri)
                 if p.triunghiuri > varf, a.count > 2 {
                     varf = p.triunghiuri
                     var n: [String: (Int, Int)] = [:]
