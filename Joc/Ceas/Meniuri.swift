@@ -2,24 +2,50 @@ import RunnerCore
 import SwiftUI
 import WatchKit
 
-/// Ecranul de pornire: personajul, banii și butonul mare.
+/// Ecranul de pornire: personajul, banii, următorul obiectiv și butonul mare.
 struct Acasa: View {
     let joc: Joc
     var body: some View {
-        let p = joc.p
+        let p = joc.p, deConstruit = p.sePoateConstrui
         ZStack {
             VStack(alignment: .leading, spacing: 3) {
-                Suma(fel: .aur, n: p.aur, m: 14); Suma(fel: .diamant, n: p.diamante, m: 14); Suma(fel: .cheie, n: p.chei, m: 14)
-            }.umbraText().padding(.leading, 16).padding(.top, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            VStack(spacing: 5) {
-                Text(p.lume.nume).font(.joc(13, .black)).foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 2).background(Capsule().fill(.black.opacity(0.38)))
-                HStack(spacing: 7) {
-                    Rotund(semn: "hammer.fill", culori: Cul.portocaliu, bulina: p.sePoateConstrui, nume: "Construiește") { joc.ecran = .cladiri }
-                    Button { joc.start(.normal) } label: { Text("Aleargă").font(.joc(18, .black)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 50) }.buttonStyle(Apasat(culori: Cul.verde, raza: 20, adanc: 5)).principal()
-                    Rotund(semn: "square.grid.2x2.fill", culori: Cul.mov, bulina: Meniu.areNoutati(p), nume: "Meniu") { joc.ecran = .meniu }
+                Capsula(p: p)
+                Text(p.lume.nume).font(.lux(13)).foregroundStyle(.white).umbraText().padding(.leading, 10)
+            }.padding(.leading, 18).padding(.top, 13).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            VStack(spacing: 7) {
+                Obiectiv(p: p)
+                HStack(spacing: 8) {
+                    RotundLux(semn: "hammer.fill", bulina: deConstruit, nume: "Construiește") { joc.apasa(); joc.ecran = .cladiri }
+                    Button { joc.start(.normal) } label: { Text("Aleargă").font(.lux(19, .bold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
+                    RotundLux(semn: "square.grid.2x2.fill", bulina: !deConstruit && Meniu.areNoutati(p), nume: "Meniu") { joc.apasa(); joc.ecran = .meniu }
                 }
-            }.padding(.horizontal, 13).padding(.bottom, 15).frame(maxHeight: .infinity, alignment: .bottom)
+            }.padding(.horizontal, 14).padding(.bottom, 14).frame(maxHeight: .infinity, alignment: .bottom)
         }.ignoresSafeArea().onAppear { joc.privire = .acasa }
+    }
+}
+/// Un rând mic: ce poți face acum sau cât îți lipsește până la pasul următor.
+struct Obiectiv: View {
+    let p: Progres
+    var body: some View {
+        let x = date
+        if let x {
+            HStack(spacing: 5) {
+                Text(x.text).font(.lux(13, .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 2)
+                Pret(fel: x.diamante ? .diamant : .aur, n: x.n, m: 13, culoare: x.gata ? Lux.gata : nil)
+            }.padding(.horizontal, 11).frame(height: 25).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
+        }
+    }
+    private var date: (text: String, n: Int, diamante: Bool, gata: Bool)? {
+        for i in p.posibileAcum {
+            switch i {
+            case .parte(let f, let q, let c): return (Facilitate.toate[f].parti[q], c, false, true)
+            case .lumeNoua(let l, let d): return (l.nume, d, true, true)
+            case .rebirth(let d): return ("Rebirth", d, true, true)
+            case .putere: continue
+            }
+        }
+        return p.urmatoareaTinta.map { ("\($0.nume): mai ai", $0.lipsa, $0.diamante, false) }
     }
 }
 struct Rotund: View {
@@ -68,13 +94,15 @@ struct Cladiri: View {
     var body: some View {
         let p = joc.p, fs = Facilitate.din(lume), f = fs[min(ales, fs.count - 1)], q = min(parte, f.parti.count - 1)
         ZStack {
+            if fs.count > 1 {
+                HStack { Sageata("chevron.left", ales > 0) { muta(ales - 1) }; Spacer(); Sageata("chevron.right", ales < fs.count - 1) { muta(ales + 1) } }.padding(.horizontal, 2).padding(.top, 74).frame(maxHeight: .infinity, alignment: .top)
+            }
             VStack(spacing: 0) {
-                HStack(spacing: 2) { Inapoi(joc: joc, la: .acasa); VStack(alignment: .leading, spacing: 1) { Suma(fel: .aur, n: p.aur, m: 13); Suma(fel: .diamant, n: p.diamante, m: 13) }.umbraText(); Spacer() }.padding(.leading, 7).padding(.top, 7)
-                if fs.count > 1 {
-                    HStack(spacing: 0) {
-                        Sageata("chevron.left", ales > 0) { muta(ales - 1) }; Spacer(minLength: 0); Text(f.nume).font(.joc(14, .black)).foregroundStyle(.white).umbraText().multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8); Spacer(minLength: 0); Sageata("chevron.right", ales < fs.count - 1) { muta(ales + 1) }
-                    }.padding(.horizontal, 4)
-                } else { Text(f.nume).font(.joc(14, .black)).foregroundStyle(.white).umbraText() }
+                HStack(alignment: .top, spacing: 0) {
+                    Inapoi(joc: joc, la: .acasa).padding(.top, -9)
+                    VStack(alignment: .leading, spacing: 3) { Capsula(p: p); Text(f.nume).font(.lux(13)).foregroundStyle(.white).umbraText().lineLimit(1).padding(.leading, 9) }
+                    Spacer(minLength: 0)
+                }.padding(.leading, 6).padding(.top, 13)
                 Spacer()
                 if let c = p.costLumeUrmatoare, lume.rawValue == p.lumi - 1 { LumeaUrmatoare(joc: joc, cost: c) } else { panou(p, f, q) }
             }
@@ -91,48 +119,54 @@ struct Cladiri: View {
     private func arata() { joc.privire = Facilitate.din(lume).count > ales ? .parte(ales, parte) : .facilitate(0) }
     private func muta(_ i: Int) { joc.apasa(); ales = i; parte = 0; roata = 0; joc.privire = .facilitate(i) }
     private func alege(_ i: Int, _ f: Facilitate) { guard f.parti.indices.contains(i) else { return }; joc.apasa(); parte = i; roata = Double(i); arata() }
-    private func Sageata(_ s: String, _ da: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.joc(17, .black)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 36).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da) }
+    private func Sageata(_ s: String, _ da: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: s).font(.joc(17, .black)).foregroundStyle(.white.opacity(da ? 1 : 0.2)).umbraText().frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!da).padding(.vertical, -4) }
 
     private func panou(_ p: Progres, _ f: Facilitate, _ q: Int) -> some View {
         let n = p.cladiri[f.id][q]
-        return VStack(spacing: 5) {
+        return VStack(spacing: 4) {
             HStack(spacing: 0) {
-                Sageata("chevron.left", q > 0) { alege(q - 1, f) }.frame(width: 34)
-                VStack(spacing: 3) { Text(f.parti[q]).font(.joc(15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7); Trepte(n: n).frame(width: 92) }.frame(maxWidth: .infinity)
-                Sageata("chevron.right", q < f.parti.count - 1) { alege(q + 1, f) }.frame(width: 34)
+                Sageata("chevron.left", q > 0) { alege(q - 1, f) }
+                VStack(spacing: 4) { Text(f.parti[q]).font(.lux(15, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.87); TrepteLux(n: n).frame(width: 84) }.frame(maxWidth: .infinity)
+                Sageata("chevron.right", q < f.parti.count - 1) { alege(q + 1, f) }
             }
             if p.seLucreaza(f, q) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     let rest = max(0, p.santiere[f.id][q] - Magazin.acum)
                     HStack(spacing: 8) {
-                        VStack(spacing: 0) { Text("Se lucrează").font(.joc(12)).foregroundStyle(.white); Text(rest > 0 ? durata(rest) : "gata!").font(.joc(15, .black)).monospacedDigit().foregroundStyle(Cul.aur) }.frame(maxWidth: .infinity)
-                        Button { joc.grabeste(f, q) } label: { VStack(spacing: 0) { Text("Gata acum").font(.joc(13)); Suma(fel: .diamant, n: Economie.costGrabire(secunde: rest), m: 13) }.frame(width: 88, height: 44) }.buttonStyle(Apasat(culori: Cul.cyan)).principal()
+                        VStack(alignment: .leading, spacing: 0) { Text("Se lucrează").font(.lux(13, .medium)).foregroundStyle(Lux.stins); Text(rest > 0 ? durata(rest) : "gata!").font(.lux(16, .bold)).monospacedDigit().foregroundStyle(rest > 0 ? Lux.text : Lux.gata) }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
+                        Button { joc.grabeste(f, q) } label: { HStack(spacing: 5) { Text("Acum").font(.lux(15)); Pret(fel: .diamant, n: Economie.costGrabire(secunde: rest), culoare: Lux.peAuriu) }.frame(width: 100, height: 44) }.buttonStyle(ButonAuriu(raza: 22)).principal()
                     }
                 }
             } else if let c = p.costParte(f, q), let d = p.costPremium(f, q) {
-                let t = Economie.durataParte(f, nivel: n)
+                let t = Economie.durataParte(f, nivel: n), are = p.aur >= c, areD = p.diamante >= d
                 HStack(spacing: 7) {
-                    Button { joc.ridicaParte(f, q) } label: { VStack(spacing: 0) { Suma(fel: .aur, n: c, m: 16, lipsa: p.aur < c); if t > 0 { Text(durata(t)).font(.joc(12, .bold)) } }.frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: p.aur >= c ? Cul.verde : Cul.gri)).principal().accessibilityLabel("Construiește pentru \(c) aur")
-                    Button { joc.ridicaPremium(f, q) } label: { VStack(spacing: 0) { Suma(fel: .diamant, n: d, m: 14, lipsa: p.diamante < d); Text("pe loc").font(.joc(12, .bold)) }.frame(width: 62, height: 46) }.buttonStyle(Apasat(culori: p.diamante >= d ? Cul.cyan : Cul.gri)).accessibilityLabel("Construiește pe loc pentru \(d) diamante")
+                    // un singur buton auriu: aurul dacă ajunge, altfel diamantele
+                    let auriu = VStack(spacing: -1) { Pret(fel: .aur, n: c, m: 16, lipsa: !are, culoare: are ? Lux.peAuriu : nil); if t > 0 { Text(durata(t)).font(.lux(13, .medium)).opacity(0.75) } }.frame(maxWidth: .infinity).frame(height: 44)
+                    let peLoc = VStack(spacing: -1) { Pret(fel: .diamant, n: d, lipsa: !areD, culoare: !are && areD ? Lux.peAuriu : nil); Text("pe loc").font(.lux(13, .medium)).opacity(0.75) }.frame(width: 68, height: 44)
+                    if are { Button { joc.ridicaParte(f, q) } label: { auriu }.buttonStyle(ButonAuriu(raza: 22)).principal().accessibilityLabel("Construiește pentru \(c) aur") } else { Button { joc.ridicaParte(f, q) } label: { auriu }.buttonStyle(ButonDiscret(raza: 22)).accessibilityLabel("Îți lipsesc \(c - p.aur) aur") }
+                    if !are, areD { Button { joc.ridicaPremium(f, q) } label: { peLoc }.buttonStyle(ButonAuriu(raza: 22)).principal().accessibilityLabel("Construiește pe loc pentru \(d) diamante") } else { Button { joc.ridicaPremium(f, q) } label: { peLoc }.buttonStyle(ButonDiscret(raza: 22)).accessibilityLabel("Construiește pe loc pentru \(d) diamante") }
                 }
             } else if let b = p.asteapta(f, q) {
-                Button { alege(b, f) } label: { Text("Mai întâi: \(f.parti[b])").font(.joc(14)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.gri)).principal()
-            } else { Label("La maximum", systemImage: "checkmark.seal.fill").font(.joc(15)).foregroundStyle(.green).frame(height: 46) }
+                Button { alege(b, f) } label: { Text("Mai întâi: \(f.parti[b])").font(.lux(14)).lineLimit(1).minimumScaleFactor(0.9).padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(ButonDiscret(raza: 22)).principal()
+            } else { Label("La maximum", systemImage: "checkmark.seal.fill").font(.lux(15)).foregroundStyle(Lux.gata).frame(height: 44) }
         }
-        .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12)
-        .background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
+        .padding(.horizontal, 12).padding(.top, 3).padding(.bottom, 12).background(FundPanou())
     }
+}
+/// Fundalul panourilor de jos: opac, cu un contur fin sus.
+struct FundPanou: View {
+    var body: some View { UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous).fill(Lux.panou).overlay(alignment: .top) { UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous).strokeBorder(Lux.contur, lineWidth: 1) }.ignoresSafeArea() }
 }
 /// Totul e la maximum: se poate trece în lumea următoare.
 struct LumeaUrmatoare: View {
     let joc: Joc, cost: Int
     var body: some View {
         let l = Lume(rawValue: joc.p.lumi)!, are = joc.p.diamante >= cost
+        let eticheta = HStack(spacing: 8) { Text(l.nume).font(.lux(16, .bold)).lineLimit(1).minimumScaleFactor(0.82); Pret(fel: .diamant, n: cost, m: 15, lipsa: !are, culoare: are ? Lux.peAuriu : nil) }.padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 44)
         VStack(spacing: 5) {
-            Text("Totul e la maximum!").font(.joc(14)).foregroundStyle(Cul.aur)
-            Button { joc.deschideLumea() } label: { VStack(spacing: 0) { Text(l.nume).font(.joc(17)).lineLimit(1).minimumScaleFactor(0.7); Suma(fel: .diamant, n: cost, m: 15, lipsa: !are) }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 52) }.buttonStyle(Apasat(culori: are ? Cul.mov : Cul.gri)).principal()
-            Text(are ? "Vine și \(Personaj.toate[l.rawValue].nume), \(Personaj.toate[l.rawValue].descriere)" : "Diamante: de la șefi, cufere și misiuni").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
-        }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
+            Text(are ? "Totul e gata. Mergi mai departe:" : "Mai ai nevoie de \(cost - joc.p.diamante) diamante").font(.lux(13, .medium)).foregroundStyle(are ? Lux.gata : Lux.stins).lineLimit(1).minimumScaleFactor(0.95)
+            if are { Button { joc.deschideLumea() } label: { eticheta }.buttonStyle(ButonAuriu(raza: 22)).principal() } else { Button { joc.deschideLumea() } label: { eticheta }.buttonStyle(ButonDiscret(raza: 22)) }
+        }.padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).frame(maxWidth: .infinity).background(FundPanou())
     }
 }
 

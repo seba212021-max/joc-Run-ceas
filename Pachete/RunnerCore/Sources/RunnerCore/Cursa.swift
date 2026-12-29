@@ -274,6 +274,8 @@ public final class Cursa {
         }
     }
 
+    /// Pornește un power-up fără să fie strâns; numai pentru capturi și teste.
+    public func daPutere(_ p: Putere) { porneste(p, anunta: false) }
     private func porneste(_ p: Putere, anunta: Bool) {
         var d = Reglaje.durata(p, nivel: pregatire.niveluri[p.rawValue])
         if p == .magnet, pregatire.avantaj == .magnetLung { d *= 1.25 }
@@ -467,7 +469,7 @@ public final class Cursa {
 
     public static let pasiTutorial: [(z: Double, text: String, comanda: Comanda?)] = [
         (12, "Glisează la dreapta", .dreapta), (62, "Glisează la stânga", .stanga), (112, "Glisează în sus: sari", .sus),
-        (162, "Glisează în jos: aluneci", .jos), (212, "Strânge aurul!", nil), (262, "Magnetul atrage tot aurul", nil), (315, "Gata! Prinde-l pe Ciordilă!", nil),
+        (162, "Glisează în jos: aluneci", .jos), (212, "Strânge aurul!", nil), (262, "Magnetul atrage tot aurul", nil), (315, "Gata! Prinde hoțul!", nil),
     ]
     public static let sfarsitTutorial = 330.0
     private static func tutorial(_ c: inout Camp) {

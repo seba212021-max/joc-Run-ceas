@@ -23,3 +23,7 @@
 - Proiectul joc-dungeon folosește aceleași două căi, tot neconfirmate pe un ceas adevărat.
 - Reînnoirea automată din WatchBridge nu acoperă aplicația de ceas, iar programul nu are comenzi. De aceea `Reinnoieste` pregătește tot, dar semnarea cere câteva clicuri. Nu este un singur buton.
 - Jocul are sub 100 MB: varietatea vine din modele, nu din fișiere mari, iar copierea pe ceas rămâne scurtă.
+
+## Interfața premium (documentul al doilea)
+- Punctul de revenire este commitul `7112ef3` (tagul `inainte-de-premium` există numai local, fiindcă mediul de lucru nu poate urca taguri). `unelte/baza.txt` ține commitul cu aceeași grafică plus instrumentul de măsurare; cu el se compară totul.
+- Comparațiile rulează în CI când mesajul commitului conține `[masoara]`: cel puțin 5 rulări alternate, mediană și întindere. Simulatorul prinde regresii, nu dovedește 60 fps pe ceas.

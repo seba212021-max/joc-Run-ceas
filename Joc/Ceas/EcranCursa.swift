@@ -34,55 +34,61 @@ struct EcranCursa: View {
     }
 }
 
-/// Pauza în stânga, scorul și aurul în mijloc; dreapta rămâne pentru ora ceasului.
+/// Un gradient închis și static face scorul și ora citețe în orice lume. Zona y 75–140, unde apar obstacolele, rămâne liberă.
 private struct Sus: View {
     let joc: Joc
     var body: some View {
         ZStack(alignment: .top) {
-            Button { joc.pauza() } label: { Image(systemName: "pause.fill").font(.joc(14)).foregroundStyle(.white).frame(width: 30, height: 30).background(Circle().fill(.black.opacity(0.38))).frame(width: 48, height: 48).contentShape(Rectangle()) }
+            LinearGradient(colors: [.black.opacity(0.62), .black.opacity(0.34), .clear], startPoint: .top, endPoint: .bottom).frame(height: 56).allowsHitTesting(false)
+            Button { joc.pauza() } label: { Image(systemName: "pause.fill").font(.lux(14)).foregroundStyle(.white).frame(width: 30, height: 30).background(Circle().fill(.black.opacity(0.45))).frame(width: 48, height: 48).contentShape(Rectangle()) }
                 .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 6).padding(.top, 4).accessibilityLabel("Pauză")
-            VStack(spacing: 0) { Scor(a: joc.afisaj); Aur(a: joc.afisaj); Sef(a: joc.afisaj) }.padding(.top, 8).allowsHitTesting(false)
+            VStack(spacing: -1) { Scor(a: joc.afisaj); Aur(a: joc.afisaj) }.padding(.top, 9).allowsHitTesting(false)
+            Sef(a: joc.afisaj).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 13).padding(.top, 39).allowsHitTesting(false)
         }.frame(maxHeight: .infinity, alignment: .top)
     }
-    struct Scor: View { let a: Afisaj; var body: some View { Text(numar(a.scor)).font(.joc(18, .black)).monospacedDigit().foregroundStyle(.white).umbraText() } }
-    struct Aur: View { let a: Afisaj; var body: some View { HStack(spacing: 3) { Pictograma(fel: .aur, m: 13); Text(numar(a.aur)).font(.joc(14)).monospacedDigit().foregroundStyle(Cul.aur).umbraText() } } }
-    struct Sef: View { let a: Afisaj; var body: some View { if let v = a.sef { HStack(spacing: 3) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < v ? "heart.fill" : "heart").font(.joc(13)).foregroundStyle(Color(red: 1, green: 0.3, blue: 0.35)) } }.padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(.black.opacity(0.4))).padding(.top, 2) } } }
+    struct Scor: View { let a: Afisaj; var body: some View { Text(numar(a.scor)).font(.lux(18, .bold)).monospacedDigit().foregroundStyle(.white) } }
+    struct Aur: View { let a: Afisaj; var body: some View { HStack(spacing: 3) { Pictograma(fel: .aur, m: 12); Text(numar(a.aur)).font(.lux(14)).monospacedDigit().foregroundStyle(Lux.aur) } } }
+    struct Sef: View { let a: Afisaj; var body: some View { if let v = a.sef { HStack(spacing: 2) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < v ? "heart.fill" : "heart").font(.lux(13)).foregroundStyle(Lux.pericol) } } } } }
 }
 
-/// Un cerc de timp pentru fiecare power-up pornit.
+/// Un cerc de timp pentru fiecare power-up pornit: trei în stânga, lângă personaj, restul în dreapta.
 private struct Puterile: View {
     let a: Afisaj
-    static let semn = ["bolt.horizontal.circle", "shield.fill", "2.circle.fill", "airplane", "star.fill"], cul: [Color] = [Color(red: 1, green: 0.35, blue: 0.4), Color(red: 0.4, green: 0.8, blue: 1), Cul.aur, Color(red: 1, green: 0.65, blue: 0.3), Color(red: 0.75, green: 0.55, blue: 1)]
+    static let semn = ["bolt.horizontal.circle", "shield.fill", "2.circle.fill", "airplane", "star.fill"], cul: [Color] = [Color(red: 1, green: 0.35, blue: 0.4), Color(red: 0.4, green: 0.8, blue: 1), Lux.aur, Color(red: 1, green: 0.65, blue: 0.3), Color(red: 0.75, green: 0.55, blue: 1)]
     var body: some View {
-        VStack(spacing: 5) {
-            ForEach(0..<5, id: \.self) { i in
-                if a.puteri[i] > 0 {
-                    ZStack {
-                        Circle().fill(.black.opacity(0.45)); Circle().stroke(.white.opacity(0.2), lineWidth: 3)
-                        Circle().trim(from: 0, to: a.puteri[i]).stroke(a.peTerminate[i] ? .white : Self.cul[i], style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
-                        if i == 0 { Text("U").font(.joc(15, .black)).rotationEffect(.degrees(180)).foregroundStyle(Self.cul[i]) } else if i == 2 { Text("x2").font(.joc(12, .black)).foregroundStyle(Self.cul[i]) } else { Image(systemName: Self.semn[i]).font(.joc(12)).foregroundStyle(Self.cul[i]) }
-                    }.frame(width: 29, height: 29).scaleEffect(a.peTerminate[i] ? 1.18 : 1)
-                }
+        let l = (0..<5).filter { a.puteri[$0] > 0 }
+        HStack(alignment: .top) { coloana(Array(l.prefix(3))); Spacer(); coloana(Array(l.dropFirst(3))) }
+            .padding(.horizontal, 11).padding(.top, 144).frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
+    }
+    private func coloana(_ l: [Int]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(l, id: \.self) { i in
+                ZStack {
+                    Circle().fill(.black.opacity(0.55)); Circle().stroke(.white.opacity(0.16), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: a.puteri[i]).stroke(a.peTerminate[i] ? .white : Self.cul[i], style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                    if i == 0 { Text("U").font(.lux(14, .bold)).rotationEffect(.degrees(180)).foregroundStyle(Self.cul[i]) } else if i == 2 { Text("x2").font(.lux(13, .bold)).foregroundStyle(Self.cul[i]) } else { Image(systemName: Self.semn[i]).font(.lux(13)).foregroundStyle(Self.cul[i]) }
+                }.frame(width: 28, height: 28).scaleEffect(a.peTerminate[i] ? 1.15 : 1)
             }
-        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, 13).padding(.top, 54).allowsHitTesting(false)
+        }
     }
 }
 
-/// Mesajele scurte și sfaturile din tutorial.
+/// Mesajele scurte și sfaturile din tutorial, pe un singur rând, deasupra zonei cu obstacole.
 private struct Mijloc: View {
     let a: Afisaj
     var body: some View {
-        VStack(spacing: 4) {
-            if let m = a.mesaj { Text(m.text).font(.joc(m.mare ? 17 : 14, .black)).multilineTextAlignment(.center).foregroundStyle(m.mare ? Cul.aur : .white).umbraText().padding(.horizontal, 26).id(m.id).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+        ZStack(alignment: .top) {
             if let s = a.sfat {
-                VStack(spacing: 2) {
-                    if let c = a.sageata { Image(systemName: ["arrow.left", "arrow.right", "arrow.up", "arrow.down"][Int(c.rawValue)]).font(.joc(38, .black)).foregroundStyle(Cul.aur).umbraText() }
-                    Text(s).font(.joc(15)).multilineTextAlignment(.center).foregroundStyle(.white)
-                }.padding(.horizontal, 12).padding(.vertical, 6).background(RoundedRectangle(cornerRadius: 14).fill(.black.opacity(0.5))).transition(.opacity)
+                HStack(spacing: 5) {
+                    if let c = a.sageata { Image(systemName: ["arrow.left", "arrow.right", "arrow.up", "arrow.down"][Int(c.rawValue)]).font(.lux(17, .bold)).foregroundStyle(Lux.aur) }
+                    Text(s).font(.lux(14)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.93)
+                }.padding(.horizontal, 11).frame(height: 25).background(Capsule().fill(Lux.panou.opacity(0.92))).padding(.top, 49).transition(.opacity)
+            } else if let m = a.mesaj {
+                Text(m.text).font(.lux(m.mare ? 16 : 14, .bold)).foregroundStyle(m.mare ? Lux.aur : .white).umbraText().lineLimit(1).minimumScaleFactor(m.mare ? 0.82 : 0.93).padding(.horizontal, 10).padding(.top, 53).id(m.id).transition(.opacity)
             }
         }
-        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 66).allowsHitTesting(false)
-        .animation(.spring(duration: 0.22), value: a.mesaj).animation(.easeOut(duration: 0.15), value: a.sfat)
+        .frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.15), value: a.mesaj).animation(.easeOut(duration: 0.15), value: a.sfat)
     }
 }
 private struct Fulger: View {

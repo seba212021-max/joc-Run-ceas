@@ -176,6 +176,7 @@ final class Joc {
             let c = Cursa(q), s = Partida(c, catalog: set.catalog, personaj: personaj, costum: costum)
             s.calitate = calitate; if bot { s.bot = .perfect(q.samanta) }
             if let sec = Captura.salt { while c.timp < sec, c.faza == .alearga { s.pas(1.0 / 60) } }
+            if Captura.toate { for q in Putere.allCases where q != .avion { c.daPutere(q) } }
             let sta = Captura.cauta(s)
             cursa = c
             afisaj.sfat = nil; afisaj.sageata = nil; afisaj.mesaj = nil; afisaj.sef = nil; afisaj.puteri = [0, 0, 0, 0, 0]; afisaj.aur = 0; afisaj.scor = 0; afisaj.metri = 0
@@ -346,15 +347,15 @@ final class Joc {
             case .cheie: sunet.canta("cheie"); vibreaza(.directionUp); mesaj("+1 cheie")
             case .diamant: sunet.canta("diamant"); vibreaza(.directionUp); mesaj("+1 diamant")
             case .punctControl(let m): sunet.canta("punct"); vibreaza(.click); mesaj("\(m) m!", mare: true)
-            case .hotApare: sunet.canta("hot"); vibreaza(.notification); mesaj("Prinde-l pe Ciordilă!", mare: true)
+            case .hotApare: sunet.canta("hot"); vibreaza(.notification); mesaj("Prinde hoțul!", mare: true)
             case .hotArunca: break
-            case .hotLovit(let n, let k, let q): sunet.canta("prins"); vibreaza(.success); mesaj("L-ai prins! +\(Int(Double(n) * c.pregatire.inmultireAur)) aur" + (k ? " +cheie" : "") + (q ? " +cufăr" : ""), mare: true)
+            case .hotLovit(let n, let k, let q): sunet.canta("prins"); vibreaza(.success); mesaj("Prins! +\(Int(Double(n) * c.pregatire.inmultireAur)) aur" + (k ? " +cheie" : "") + (q ? " +cufăr" : ""), mare: true)
             case .hotScapa: sunet.canta("ras"); mesaj("Ciordilă a scăpat…")
             case .sefApare: sunet.canta("sef"); sunet.muzica("sef"); vibreaza(.start); mesaj("ȘEF: \(c.pregatire.lume.sef)", mare: true); if p.victoriiSef.allSatisfy({ $0 == 0 }) { DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.mesaj("Intră în bombele albastre!", mare: true) } }
             case .sefArunca: sunet.canta("bomba")
             case .bombaLovita: sunet.canta("sut"); vibreaza(.directionUp)
             case .sefLovit(let r): sunet.canta("lovit"); vibreaza(.success); if r > 0 { mesaj("Lovit! Încă \(r)") }
-            case .sefInvins(let a, let d): sunet.canta("invins"); vibreaza(.success); mesaj("Șef învins! +\(Int(Double(a) * c.pregatire.inmultireAur)) aur +\(d) ♦", mare: true); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
+            case .sefInvins(let a, let d): sunet.canta("invins"); vibreaza(.success); mesaj("Învins! +\(Int(Double(a) * c.pregatire.inmultireAur)) aur +\(d) ♦", mare: true); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
             case .sefPleaca: mesaj("Șeful a fugit"); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
             case .bonusIntrare: sunet.canta("portal"); vibreaza(.success); afisaj.fulger += 1; mesaj("ZONA BONUS!", mare: true)
             case .bonusIesire: sunet.canta("portal", 0.6); afisaj.fulger += 1

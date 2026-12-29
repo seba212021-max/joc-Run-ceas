@@ -80,12 +80,12 @@ public final class Vitrina: Spectacol {
         // --- camera
         var o = V3(0, 1.75, 5.3), t = V3(0, 1.0, -1), u: Float = 50, ap: Float = 4
         switch privire {
-        case .acasa: o.x = 0.25 * sin(timp * 0.25); o.y = 1.55; t = V3(0, 0.95, 0)
+        case .acasa: o.x = 0.25 * sin(timp * 0.25); o.y = 1.5; t = V3(0, 0.56, 0)      // picioarele rămân deasupra rândului cu obiectivul
         case .personaj: o = V3(0, 1.0, 5.3); t = V3(0, 0.02, 0); u = 48      // jumătatea de jos e a panoului
         case .facilitate(let f): let c = loc(f); o = c + V3(2.2 * sin(timp * 0.22), 5.4, 19.5); t = c + V3(0, 1.4, 0); u = 44
         case .parte(let f, let p):
             let c = loc(f), x = piese.first { $0.f == f && $0.p == p }, m = c + (x?.centru ?? V3(0, 2, 0)), r = max(2.2, (x?.marime ?? V3(repeating: 3)).max())
-            o = m + V3(0.35 * r + 0.5 * sin(timp * 0.4), 0.45 * r + 0.8, 4.5 + 1.75 * r); t = m - V3(0, 0.38 * r + 0.3, 0); u = 44; ap = 5
+            o = m + V3(0.35 * r + 0.5 * sin(timp * 0.4), 0.45 * r + 0.8, 4.5 + 2.4 * r); t = m - V3(0, 0.25 * r + 0.45, 0); u = 44; ap = 5
         }
         if primul { ochi = o; tinta = t; unghi = u; primul = d == 0 }
         let k = min(1, dt * ap); ochi += (o - ochi) * k; tinta += (t - tinta) * k; unghi += (u - unghi) * k
@@ -124,10 +124,11 @@ public final class Vitrina: Spectacol {
         var st = Animator.Stare(); st.acasa = bucurie > 0 ? 2 : 1
         animator.pas(st, dt: dt); animator.rade = bucurie > 0 ? 1 : 0
         let yaw: Float = .pi + (privire == .personaj ? 0.5 * sin(timp * 0.6) : laCladire ? 0.5 : -0.12)
-        cadru.grupuri[0].vizibil = cadru.grupuri[0].model >= 0
+        var laParte = false; if case .parte = privire { laParte = true }      // la o parte de clădire se vede numai ea
+        cadru.grupuri[0].vizibil = cadru.grupuri[0].model >= 0 && !laParte
         let salt: Float = bucurie > 0 ? 0.22 * abs(sin(timp * 8)) : 0
         animator.scrie(&cadru.grupuri[0].oase, loc: Loc(pozitie + V3(0, salt, 0), euler: V3(0, yaw, 0)))
-        cadru.grupuri[3].vizibil = true
+        cadru.grupuri[3].vizibil = !laParte
         cadru.grupuri[3].oase[0] = Loc(pozitie + V3(0, 0.03, 0), .unu, V3(0.62, 1, 0.5))
         confeti.pas(dt, inapoi: 0, in: &cadru.grupuri[1]); praf.pas(dt, inapoi: 0, in: &cadru.grupuri[2])
     }

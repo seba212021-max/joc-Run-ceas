@@ -11,6 +11,7 @@ enum Captura {
     static let bot = activa && d.bool(forKey: "bot"), facilitate = intreg("facilitate"), parte = intreg("parte"), aa = intreg("aa")
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
+    static let toate = activa && d.bool(forKey: "toate")
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
@@ -24,6 +25,7 @@ enum Captura {
         p.lumi = tot ? 10 : l + 1; p.personaje = p.lumi; p.lume = Lume(rawValue: l)!; p.personaj = intreg("personaj") ?? min(l, p.personaje - 1); p.personaje = max(p.personaje, p.personaj + 1)
         let c = intreg("costum") ?? 0; p.costume[p.personaj][c] = true; p.costumAles[p.personaj] = c
         p.aur = 4860 * (l + 1); p.diamante = 37 + 60 * l; p.chei = 6; p.fragmente = 24; p.niveluri = [4, 3, 3, 2, 1]; p.seturi = 7; p.misiuni[0].progres = 6; p.misiuni[1].progres = 150; p.recordScor = 48_210; p.recordMetri = 1874; p.curse = 63
+        if d.bool(forKey: "sarac") { p.aur = 120 }
         let n = intreg("nivel")
         for f in Facilitate.toate where f.lume.rawValue <= l { for i in f.parti.indices { p.cladiri[f.id][i] = n ?? (f.lume.rawValue < l ? 5 : [3, 2, 4, 1, 3, 2][i]) } }
         if tot { for f in Facilitate.toate { for i in f.parti.indices { p.cladiri[f.id][i] = 5 } }; p.prestigiu = 3; p.diamante = 640 }
