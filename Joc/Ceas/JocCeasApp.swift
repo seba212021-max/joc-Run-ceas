@@ -6,7 +6,8 @@ import WatchKit
 
 @main
 struct JocCeasApp: App {
-    @State private var joc = Joc()
+    @State private var joc: Joc
+    init() { Captura.grafica(); _joc = State(initialValue: Joc()) }
     @Environment(\.scenePhase) private var faza
     var body: some Scene {
         WindowGroup { Radacina(joc: joc) }

@@ -17,6 +17,11 @@ enum Captura {
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
 
+    /// `-fara praf,contur` oprește îmbunătățirile numite; `-fara tot` le oprește pe toate.
+    static func grafica() {
+        guard activa, let f = d.string(forKey: "fara") else { return }
+        for (g, n) in Grafica.nume where f == "tot" || f.split(separator: ",").contains(Substring(n)) { Grafica.pornite.remove(g) }
+    }
     /// Un progres de probă: „nou”, „mijloc” sau „tot”.
     static func progres(_ p: inout Progres) {
         guard activa else { return }

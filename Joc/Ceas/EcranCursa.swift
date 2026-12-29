@@ -1,3 +1,4 @@
+import Regie
 import RunnerCore
 import SwiftUI
 
@@ -147,7 +148,7 @@ struct EcranRezumat: View {
                     } else { Cartonas { Nota("Se lucrează la clădiri. Aleargă între timp!") } }
                     if !r.cufere.isEmpty || r.setTerminat {
                         Cartonas { VStack(alignment: .leading, spacing: 6) {
-                            ForEach(Array(r.cufere.enumerated()), id: \.offset) { _, c in HStack(spacing: 7) { Image(systemName: "shippingbox.fill").font(.lux(14)).foregroundStyle(Lux.aur); Premiu(r: c) } }
+                            ForEach(Array(r.cufere.enumerated()), id: \.offset) { _, c in HStack(spacing: 7) { if Grafica.pornite.contains(.pictograme) { Desen("ic_cufar_0", 22) } else { Image(systemName: "shippingbox.fill").font(.lux(14)).foregroundStyle(Lux.aur) }; Premiu(r: c) } }
                             if r.setTerminat { Label("Misiuni gata! Scor x\(1 + p.seturi)", systemImage: "checkmark.circle.fill").font(.lux(13)).foregroundStyle(Lux.gata) }
                         } }
                     }

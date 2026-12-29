@@ -1,3 +1,4 @@
+import Regie
 import RunnerCore
 import SwiftUI
 import WatchKit
@@ -266,7 +267,7 @@ struct Puteri: View {
                 let n = p.niveluri[q.rawValue], d = Reglaje.durata(q, nivel: n), c = Economie.costPutere(q, nivel: n)
                 Cartonas {
                     VStack(alignment: .leading, spacing: 7) {
-                        TitluDetalii(titlu: q.nume, deschis: deschis == q) { joc.apasa(); deschis = deschis == q ? nil : q } langa: { EmptyView() }
+                        TitluDetalii(titlu: q.nume, deschis: deschis == q) { joc.apasa(); deschis = deschis == q ? nil : q } langa: { if Grafica.pornite.contains(.pictograme) { Desen(q.desen, 30) } }
                         if deschis == q { Nota(Self.ce[q.rawValue] + ". Ține \(secunde(d)) s" + (c == nil ? "." : ", apoi \(secunde(Reglaje.durata(q, nivel: n + 1))) s. Fragmentele se găsesc în cufere.")) }
                         if let c {
                             TrepteLux(n: n, din: 10)
@@ -285,7 +286,7 @@ struct Puteri: View {
 
 struct Cufere: View {
     let joc: Joc
-    @State private var castig: Recompensa?
+    @State private var castig: (Recompensa, Cufar)?
     @State private var deschis: Cufar?
     var body: some View {
         let p = joc.p
@@ -298,24 +299,24 @@ struct Cufere: View {
                             let da = p.poateDeschide(c, acum: Magazin.acum, zi: Magazin.zi)
                             Cartonas {
                                 VStack(alignment: .leading, spacing: 7) {
-                                    TitluDetalii(titlu: c.nume, deschis: deschis == c) { joc.apasa(); deschis = deschis == c ? nil : c } langa: { Image(systemName: "shippingbox.fill").font(.lux(17)).foregroundStyle(c == .diamant ? Lux.diamant : Lux.aur) }
+                                    TitluDetalii(titlu: c.nume, deschis: deschis == c) { joc.apasa(); deschis = deschis == c ? nil : c } langa: { if Grafica.pornite.contains(.pictograme) { Desen(c.desen, 32) } else { Image(systemName: "shippingbox.fill").font(.lux(17)).foregroundStyle(c == .diamant ? Lux.diamant : Lux.aur) } }
                                     if deschis == c { Nota(c.sanse) }
-                                    Button { castig = joc.deschide(c) } label: { eticheta(c, da, p, c == primul).font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: c == primul)
+                                    Button { castig = joc.deschide(c).map { ($0, c) } } label: { eticheta(c, da, p, c == primul).font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 44) }.buton(auriu: c == primul)
                                 }
                             }
                         }
                     }
                 }
             }
-            if let r = castig {
+            if let (r, c) = castig {
                 VStack(spacing: 10) {
-                    Image(systemName: "shippingbox.fill").font(.system(size: 54)).foregroundStyle(Lux.auriu)
+                    if Grafica.pornite.contains(.pictograme) { Desen(c.desen + "_deschis", 84) } else { Image(systemName: "shippingbox.fill").font(.system(size: 54)).foregroundStyle(Lux.auriu) }
                     Text("Ai găsit").font(.lux(17, .bold)).foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 5) { if r.aur > 0 { Pret(fel: .aur, n: r.aur, m: 21, plus: true) }; if r.diamante > 0 { Pret(fel: .diamant, n: r.diamante, m: 21, plus: true) }; if r.chei > 0 { Pret(fel: .cheie, n: r.chei, m: 21, plus: true) }; if r.fragmente > 0 { Pret(fel: .fragment, n: r.fragmente, m: 21, plus: true) } }
                     Button { joc.apasa(); castig = nil } label: { Text("Super!").font(.lux(16, .bold)).frame(width: 140, height: 44) }.buttonStyle(ButonAuriu()).principal()
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea()).transition(.scale(scale: 0.7).combined(with: .opacity))
             }
-        }.animation(.spring(duration: 0.3), value: castig)
+        }.animation(.spring(duration: 0.3), value: castig?.0)
     }
     @ViewBuilder private func eticheta(_ c: Cufar, _ da: Bool, _ p: Progres, _ auriu: Bool) -> some View {
         switch c {

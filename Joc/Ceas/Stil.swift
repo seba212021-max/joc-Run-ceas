@@ -1,3 +1,4 @@
+import Regie
 import RunnerCore
 import SwiftUI
 
@@ -59,11 +60,15 @@ func durata(_ s: Double) -> String {
 }
 
 enum Moneda2 { case aur, diamant, cheie, fragment
+    var desen: String { switch self { case .aur: "ic_aur"; case .diamant: "ic_diamant"; case .cheie: "ic_cheie"; case .fragment: "ic_fragment" } }
     var culoare: Color { switch self { case .aur: Lux.aur; case .diamant: Lux.diamant; case .cheie: Lux.cheie; case .fragment: Lux.fragment } }
 }
 struct Pictograma: View {
     let fel: Moneda2; var m: CGFloat = 13
     var body: some View {
+        if Grafica.pornite.contains(.pictograme) { Desen(fel.desen, m * 1.12) } else { vechea }
+    }
+    @ViewBuilder private var vechea: some View {
         switch fel {
         case .aur: Circle().fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.40), Color(red: 0.98, green: 0.66, blue: 0.08)], startPoint: .top, endPoint: .bottom)).overlay(Circle().strokeBorder(Color(red: 0.80, green: 0.46, blue: 0.02), lineWidth: m * 0.12)).overlay(Image(systemName: "pawprint.fill").font(.system(size: m * 0.48)).foregroundStyle(Color(red: 0.72, green: 0.40, blue: 0.0))).frame(width: m, height: m)
         case .diamant: Image(systemName: "diamond.fill").font(.system(size: m * 0.95)).foregroundStyle(LinearGradient(colors: [.white, Lux.diamant, Color(red: 0.1, green: 0.55, blue: 0.95)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: m, height: m)
@@ -72,6 +77,14 @@ struct Pictograma: View {
         }
     }
 }
+/// O pictogramă randată din modelele jocului (`unelte/previz/pictograme.mjs`).
+struct Desen: View {
+    let n: String, m: CGFloat
+    init(_ n: String, _ m: CGFloat) { self.n = n; self.m = m }
+    var body: some View { Image(n).resizable().interpolation(.high).scaledToFit().frame(width: m, height: m) }
+}
+extension Putere { var desen: String { ["ic_magnet", "ic_casca", "ic_aurDublu", "ic_avion", "ic_scorDublu"][rawValue] } }
+extension Cufar { var desen: String { self == .diamant ? "ic_cufar_2" : self == .zilnic ? "ic_cufar_1" : "ic_cufar_0" } }
 /// Pictogramă și sumă. Când nu ajunge, suma este roșie.
 struct Pret: View {
     let fel: Moneda2, n: Int; var m: CGFloat = 14; var lipsa = false; var culoare: Color? = nil; var plus = false

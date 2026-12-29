@@ -18,6 +18,9 @@ def lista():
     try:
         import cladiri; r += cladiri.lista()
     except ImportError: pass
+    try:
+        import pictograme; r += pictograme.lista()
+    except ImportError: pass
     return r
 
 
