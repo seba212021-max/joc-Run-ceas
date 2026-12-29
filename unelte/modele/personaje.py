@@ -73,7 +73,7 @@ def zori(c):
               coapsaS=(-.12, .50, 0), piciorS=(-.135, .28, .01), coapsaD=(.12, .50, 0), piciorD=(.135, .28, .01), coada1=(0, .52, -.19), coada2=(0, .62, -.48), coada3=(0, .84, -.70), spate=(0, .82, -.2), pleoape=(0, 1.2, .3), gura=(0, 1.02, .37)))
     # trunchi cu vestă
     m.strung((0, .47, 0), [(.10, -.06), (.205, -.02), (.245, .08), (.25, .18), (.225, .32), (.175, .42), (.10, .48)], p["haina"], n=14, scara=(1, 1, .84), os=0, grad=intuneca(hexa(p["haina"]), .82), luciu=L)
-    m.sfera((0, .66, .10), (.15, .19, .125), a, n=12, os=0)                                   # burta
+    m.sfera((0, .67, .135), (.15, .19, .12), a, n=14, os=0)                                   # burta
     m.tor((0, .475, 0), .222, .03, p["dunga"], n=16, m=5, scara=(1, 1, .85), os=0)
     m.tor((0, .885, .0), .15, .045, p["dunga"], n=14, m=6, scara=(1, 1, .9), os=0)               # guler
     # cap
@@ -125,4 +125,5 @@ def zori(c):
     return m
 
 
-TOATE = [zori]
+from personaje_2 import ALTELE   # noqa: E402  (are nevoie de funcțiile de mai sus)
+TOATE = [zori, *ALTELE]

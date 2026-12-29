@@ -24,6 +24,7 @@ def _n(n):
 
 def hexa(h):
     """Culoare sRGB „#rrggbb” -> tuplu 0..1."""
+    if not isinstance(h, str): return h
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 

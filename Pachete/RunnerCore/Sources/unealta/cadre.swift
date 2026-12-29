@@ -77,3 +77,25 @@ func buget(_ a: [String]) {
     }
     exit(bine ? 0 : 1)
 }
+
+
+/// vitrina <modele> <lume> <personaj> <costum> <nivel|n0,n1,…> <priviri…>: cadre din scena meniurilor. Privire: acasa, personaj, f<i> sau f<i>p<j>; „+” la final = tocmai construit, „!” = în lucru.
+func vitrina(_ a: [String]) {
+    var p = Progres(); p.lumi = 10; p.lume = Lume(rawValue: Int(a[1])!)!; p.personaj = Int(a[2])!; p.costumAles[p.personaj] = Int(a[3])!
+    let n = a[4].split(separator: ",").map { Int($0)! }, f = Facilitate.din(p.lume)
+    for x in f { for q in x.parti.indices { p.cladiri[x.id][q] = n[q % n.count] } }
+    var iesire: [String] = []
+    for q in a.dropFirst(5) {
+        var t = q; let nou = t.hasSuffix("+"), lucru = t.hasSuffix("!"); if nou || lucru { t.removeLast() }
+        var v = Vitrina.Privire.acasa; let c = t.dropFirst().split(separator: "p").map { Int($0) ?? 0 }
+        if t == "personaj" { v = .personaj } else if t.hasPrefix("f") { v = c.count > 1 ? .parte(c[0], c[1]) : .facilitate(c[0]) }
+        var r = p; if lucru { r.santiere[f[c[0]].id][c.count > 1 ? c[1] : 0] = 1 }
+        let s = Vitrina.Stare(r), k = catalog(a[0], Vitrina.necesare(s)), w = Vitrina(s, catalog: k); w.privire = v
+        for _ in 0..<240 { w.pas(1.0 / 60) }
+        if nou { w.construit(c[0], c.count > 1 ? c[1] : 0); for _ in 0..<26 { w.pas(1.0 / 60) } }
+        let tri = w.cadru.instante.reduce(0) { $0 + k.intrari[$1.model].model.triunghiuri } + w.cadru.grupuri.filter(\.vizibil).reduce(0) { $0 + k.intrari[$1.model].model.triunghiuri }
+        FileHandle.standardError.write(Data("\(q): \(tri) triunghiuri, \(w.cadru.instante.count) piese\n".utf8))
+        iesire.append(json(w.cadru, k, asp: 416 / 496))
+    }
+    print("[" + iesire.joined(separator: ",\n") + "]")
+}

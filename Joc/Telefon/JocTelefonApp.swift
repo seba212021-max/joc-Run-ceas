@@ -16,7 +16,10 @@ struct RaportPrimit: Identifiable { var id: String, text: String, titlu: String 
 /// Primește de pe ceas copiile și rapoartele și le păstrează în fișiere.
 @Observable
 final class Telefon: NSObject, WCSessionDelegate {
-    var copii: [Copie] = [], rapoarte: [RaportPrimit] = [], stare = "", acum = Date()
+    var copii: [Copie] = []
+    var rapoarte: [RaportPrimit] = []
+    var stare = ""
+    var acum = Date()
     @ObservationIgnored private let folder = URL.applicationSupportDirectory.appending(path: "Zori")
     private var fisierCopii: URL { folder.appending(path: "copii.json") }
     private var folderRapoarte: URL { folder.appending(path: "Rapoarte") }

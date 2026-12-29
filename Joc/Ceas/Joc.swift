@@ -9,12 +9,16 @@ enum Ecran: Hashable { case acasa, meniu, cladiri, lumi, personaje, puteri, cufe
 /// Ce arată afișajul din cursă. Se schimbă de cel mult 10 ori pe secundă, iar fiecare vedere citește numai câmpul ei.
 @MainActor @Observable
 final class Afisaj {
-    var aur = 0, scor = 0, metri = 0
+    var aur = 0
+    var scor = 0
+    var metri = 0
     /// Cât a mai rămas din fiecare power-up, 0…1, și dacă e pe terminate.
-    var puteri: [Double] = [0, 0, 0, 0, 0], peTerminate: [Bool] = [false, false, false, false, false]
+    var puteri: [Double] = [0, 0, 0, 0, 0]
+    var peTerminate: [Bool] = [false, false, false, false, false]
     var sef: Int? = nil
     var mesaj: Mesaj? = nil
-    var sfat: String? = nil, sageata: Comanda? = nil
+    var sfat: String? = nil
+    var sageata: Comanda? = nil
     var fulger = 0
     struct Mesaj: Equatable { var id: Int, text: String, mare = false }
 }
@@ -39,8 +43,10 @@ final class Joc {
     @ObservationIgnored let motor = Motor()
     @ObservationIgnored let sunet = Sunet()
     @ObservationIgnored private let incarcator = DispatchQueue(label: "incarcare", qos: .userInitiated)
-    @ObservationIgnored private var gest = Gest(), volan = Volan()
-    @ObservationIgnored private var mod = Pregatire.Mod.normal, samanta = UInt64.random(in: 0...UInt64.max)
+    @ObservationIgnored private var gest = Gest()
+    @ObservationIgnored private var volan = Volan()
+    @ObservationIgnored private var mod = Pregatire.Mod.normal
+    @ObservationIgnored private var samanta = UInt64.random(in: 0...UInt64.max)
     @ObservationIgnored private var numaratoare: Task<Void, Never>?
     @ObservationIgnored private var numarMesaj = 0
     @ObservationIgnored private var setCursa: (cheie: String, set: RandareSceneKit.Set)?

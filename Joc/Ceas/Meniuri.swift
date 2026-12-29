@@ -115,6 +115,8 @@ struct Cladiri: View {
                     Button { joc.ridicaParte(f, q) } label: { VStack(spacing: 0) { Suma(fel: .aur, n: c, m: 16, lipsa: p.aur < c); if t > 0 { Text(durata(t)).font(.joc(12, .bold)) } }.frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: p.aur >= c ? Cul.verde : Cul.gri)).principal().accessibilityLabel("Construiește pentru \(c) aur")
                     Button { joc.ridicaPremium(f, q) } label: { VStack(spacing: 0) { Suma(fel: .diamant, n: d, m: 14, lipsa: p.diamante < d); Text("pe loc").font(.joc(12, .bold)) }.frame(width: 62, height: 46) }.buttonStyle(Apasat(culori: p.diamante >= d ? Cul.cyan : Cul.gri)).accessibilityLabel("Construiește pe loc pentru \(d) diamante")
                 }
+            } else if let b = p.asteapta(f, q) {
+                Button { alege(b, f) } label: { Text("Mai întâi: \(f.parti[b])").font(.joc(14)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.gri)).principal()
             } else { Label("La maximum", systemImage: "checkmark.seal.fill").font(.joc(15)).foregroundStyle(.green).frame(height: 46) }
         }
         .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12)

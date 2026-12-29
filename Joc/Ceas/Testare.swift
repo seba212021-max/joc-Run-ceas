@@ -37,7 +37,9 @@ final class TestPerformanta {
     enum Fel: Double { case scurt = 120, lung = 600, automat = 9 }
     static var lume: Lume { Fisiere.model("l9_cer") != nil ? .statie : .cartier }
     let fel: Fel
-    private(set) var trecut = 0.0, raport: Raport?, fps = 0.0
+    private(set) var trecut = 0.0
+    private(set) var raport: Raport?
+    private(set) var fps = 0.0
     @ObservationIgnored private weak var joc: Joc?
     @ObservationIgnored private var lucru: Task<Void, Never>?
     // de pe firul de randare, citite prin `cere`

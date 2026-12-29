@@ -75,6 +75,7 @@ case "economie":    // unealta economie <slab|mediu|bun>: de la zero până la p
     }
     print("Total: \(Int(t / 3600)) h \(Int(t / 60) % 60) min, rebirth: \(p.prestigiu), niveluri power-up \(p.niveluri)")
 case "cadre": cadre(Array(arg.dropFirst(2)))
+case "vitrina": vitrina(Array(arg.dropFirst(2)))
 case "buget": buget(Array(arg.dropFirst(2)))
 default: print("unealta trasee <câte> [lumea]")
 }

@@ -88,10 +88,12 @@ public struct Progres: Codable, Equatable, Sendable {
     }
     public func seLucreaza(_ f: Facilitate, _ parte: Int) -> Bool { santiere[f.id][parte] > 0 }
 
-    /// `nil` dacă partea e la maximum, lumea e închisă sau se lucrează deja la ea.
+    /// Partea care trebuie ridicată mai întâi, dacă lipsește.
+    public func asteapta(_ f: Facilitate, _ parte: Int) -> Int? { f.cere(parte).flatMap { cladiri[f.id][$0] == 0 ? $0 : nil } }
+    /// `nil` dacă partea e la maximum, lumea e închisă, îi lipsește baza sau se lucrează deja la ea.
     public func costParte(_ f: Facilitate, _ parte: Int) -> Int? {
         let n = cladiri[f.id][parte]
-        return n < Economie.niveluriParte && f.lume.rawValue < lumi && !seLucreaza(f, parte) ? Economie.costParte(f, nivel: n, prestigiu: prestigiu) : nil
+        return n < Economie.niveluriParte && f.lume.rawValue < lumi && !seLucreaza(f, parte) && asteapta(f, parte) == nil ? Economie.costParte(f, nivel: n, prestigiu: prestigiu) : nil
     }
     public func costPremium(_ f: Facilitate, _ parte: Int) -> Int? {
         costParte(f, parte) == nil ? nil : Economie.costPremium(f, nivel: cladiri[f.id][parte], prestigiu: prestigiu)
@@ -231,6 +233,7 @@ public struct Progres: Codable, Equatable, Sendable {
         public var record = false, setTerminat = false, provocareReusita = false
         public var medalie = 0
         public var cufere: [Recompensa] = []
+        public init() {}
     }
     public static let tintaProvocare = 700
     public static let medalii = [600, 900, 1200]        // metri în 90 s

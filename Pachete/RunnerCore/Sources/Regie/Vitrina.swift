@@ -94,11 +94,16 @@ public final class Vitrina: Spectacol {
         // --- decorul
         cadru.instante.removeAll(keepingCapacity: true)
         cadru.pune(cer, Loc(V3(ochi.x, ochi.y - 3, ochi.z)))
-        for f in -1...stare.niveluri.count { cadru.pune(scena, Loc(V3(Float(f) * distantaIntre, 0, 0))) }
+        // ce nu intră în cadru nu se desenează
+        let fata = normal(tinta - ochi), lat = normal(V3(-fata.z, 0, fata.x)), tg = tan(unghi * .pi / 360) * 0.86, sec = (1 + tg * tg).squareRoot()
+        let ochi = ochi
+        func seVede(_ c: V3, _ r: Float) -> Bool { let d = c - ochi, z = (d * fata).sum(); return z > -r && abs((d * lat).sum()) < z * tg + r * sec }
+        for f in -1...stare.niveluri.count { let x = Float(f) * distantaIntre; if seVede(V3(x, 2, -8.5), 19.5) { cadru.pune(scena, Loc(V3(x, 0, 0))) } }
         if var n = nou { n.t += dt; nou = n.t > 1.2 ? nil : n }
         var santiere = 0
         for x in piese {
             var l = Loc(loc(x.f))
+            guard seVede(l.poz + x.centru, (x.marime * x.marime).sum().squareRoot() / 2) else { continue }
             if let n = nou, n.f == x.f, n.p == x.p {
                 let q = n.t / 0.75, s = q >= 1 ? 1 : 1 - pow(2, -9 * q) * cos(q * 11)
                 l.scara = V3(0.55 + 0.45 * s, max(0.02, s), 0.55 + 0.45 * s)
@@ -115,7 +120,7 @@ public final class Vitrina: Spectacol {
         // --- personajul
         bucurie = max(0, bucurie - dt)
         let laCladire = privire != .acasa && privire != .personaj
-        let pozitie = laCladire ? V3(focX + 4.6, 0, -2.2) : .zero
+        let pozitie = laCladire ? V3(focX + 5.6, 0, -4.2) : .zero
         var st = Animator.Stare(); st.acasa = bucurie > 0 ? 2 : 1
         animator.pas(st, dt: dt); animator.rade = bucurie > 0 ? 1 : 0
         let yaw: Float = .pi + (privire == .personaj ? 0.5 * sin(timp * 0.6) : laCladire ? 0.5 : -0.12)

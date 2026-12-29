@@ -116,6 +116,15 @@ final class ProgresTests: XCTestCase {
         XCTAssertEqual(p.terminaLucrari(acum: 0), 0); XCTAssertEqual(p.terminaLucrari(acum: e), 1)
     }
 
+    func testIntaiBaza() {
+        var p = Progres(); p.aur = 1_000_000; p.diamante = 1000; p.lumi = 4; let casa = Facilitate.toate[0], copac = Facilitate.toate[3]
+        XCTAssertEqual(p.asteapta(casa, 1), 0); XCTAssertNil(p.construieste(casa, 1, acum: 0)); XCTAssertFalse(p.construiestePremium(casa, 5)); XCTAssertEqual(p.aur, 1_000_000)
+        XCTAssertNotNil(p.construieste(casa, 0, acum: 0)); XCTAssertNil(p.asteapta(casa, 1)); XCTAssertNotNil(p.construieste(casa, 1, acum: 0))
+        XCTAssertNotNil(p.construieste(copac, 0, acum: 0)); XCTAssertEqual(p.asteapta(copac, 2), 1); XCTAssertNil(p.costParte(copac, 3)); XCTAssertNotNil(p.costParte(copac, 4))
+        // fiecare parte se poate ridica până la urmă
+        for f in Facilitate.toate { for i in f.parti.indices { var k = i, n = 0; while let c = f.cere(k) { k = c; n += 1; XCTAssertLessThan(n, 3) } } }
+    }
+
     func testNimicGratis() {
         var p = Progres(), z = Zar(1)
         XCTAssertNil(p.construieste(Facilitate.toate[0], 0, acum: 0)); XCTAssertNil(p.deschideLumea()); XCTAssertFalse(p.amelioreaza(.magnet)); XCTAssertFalse(p.costum(0, 1)); XCTAssertFalse(p.costum(1, 0))

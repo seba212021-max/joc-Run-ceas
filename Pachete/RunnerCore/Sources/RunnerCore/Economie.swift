@@ -31,6 +31,8 @@ public struct Facilitate: Sendable {
         ]
         return l.enumerated().map { Facilitate(id: $0, lume: $1.0, nume: $1.1, parti: $1.2) }
     }()
+    /// Partea pe care se sprijină alta: întâi baza, apoi restul. La casa din copac, acoperișul și scara au nevoie de căsuță.
+    public func cere(_ parte: Int) -> Int? { parte == 0 ? nil : id == 3 && (parte == 2 || parte == 3) ? 1 : 0 }
     public static func din(_ l: Lume) -> [Facilitate] { toate.filter { $0.lume == l } }
 }
 
