@@ -89,12 +89,13 @@ struct Pagina<C: View>: View {
         ScrollView {
             VStack(spacing: 8) {
                 HStack(spacing: 4) {
-                    Inapoi(joc: joc, la: inapoi); Text(titlu).font(.joc(18)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.65); Spacer(minLength: 44)
-                }.padding(.top, 4)
+                    Inapoi(joc: joc, la: inapoi); Text(titlu).font(.joc(18)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.65); Spacer(minLength: 54)
+                }.padding(.top, 6)
                 if bani { Punga(p: joc.p) }
                 continut
             }.padding(.horizontal, 9).padding(.bottom, 26)
         }
+        .ignoresSafeArea()
         .focusable().focused($focus).onAppear { focus = true }
         .background(LinearGradient(colors: [Cul.noapte, Color(red: 0.20, green: 0.10, blue: 0.40)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
     }

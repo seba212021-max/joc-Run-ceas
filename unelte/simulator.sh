@@ -13,6 +13,8 @@ lim 180 xcrun simctl install "$D" "$APP"
 DATE="$(xcrun simctl get_app_container "$D" "$ID" data)/Documents"
 lanseaza() { for k in 1 2 3; do lim 200 xcrun simctl launch --terminate-running-process "$D" "$ID" "$@" >/dev/null && return 0; echo "lansarea a expirat ($k)"; done; return 1; }
 lanseaza -captura 1; sleep 15      # prima pornire încălzește simulatorul
+# Prima deschidere adevărată, fără nimic salvat: alege grafica singur, apoi intră în tutorial
+lanseaza; sleep 6; lim 60 xcrun simctl io "$D" screenshot "$OUT/prima-pornire-1.png" >/dev/null 2>&1; sleep 14; lim 60 xcrun simctl io "$D" screenshot "$OUT/prima-pornire-2.png" >/dev/null 2>&1
 grep -vE '^\s*(#|$)' "$LISTA" > "$OUT/.lista"
 while IFS='|' read -r nume secunde arg <&3; do
   rm -f "$DATE/raport.json"; # shellcheck disable=SC2086

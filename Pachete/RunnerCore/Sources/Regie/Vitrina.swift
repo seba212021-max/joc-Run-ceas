@@ -81,7 +81,7 @@ public final class Vitrina: Spectacol {
         var o = V3(0, 1.75, 5.3), t = V3(0, 1.0, -1), u: Float = 50, ap: Float = 4
         switch privire {
         case .acasa: o.x = 0.25 * sin(timp * 0.25); o.y = 1.55; t = V3(0, 0.95, 0)
-        case .personaj: o = V3(0, 1.35, 4.3); t = V3(0, 0.72, 0); u = 48
+        case .personaj: o = V3(0, 1.0, 5.2); t = V3(0, 0.14, 0); u = 48      // jumătatea de jos e a panoului
         case .facilitate(let f): let c = loc(f); o = c + V3(2.2 * sin(timp * 0.22), 5.4, 19.5); t = c + V3(0, 1.4, 0); u = 44
         case .parte(let f, let p):
             let c = loc(f), x = piese.first { $0.f == f && $0.p == p }, m = c + (x?.centru ?? V3(0, 2, 0)), r = max(2.2, (x?.marime ?? V3(repeating: 3)).max())

@@ -12,10 +12,10 @@ struct Acasa: View {
                 Suma(fel: .aur, n: p.aur, m: 14); Suma(fel: .diamant, n: p.diamante, m: 14); Suma(fel: .cheie, n: p.chei, m: 14)
             }.umbraText().padding(.leading, 16).padding(.top, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             VStack(spacing: 5) {
-                Text(p.lume.nume).font(.joc(14, .black)).foregroundStyle(.white).umbraText()
+                Text(p.lume.nume).font(.joc(13, .black)).foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 2).background(Capsule().fill(.black.opacity(0.38)))
                 HStack(spacing: 7) {
                     Rotund(semn: "hammer.fill", culori: Cul.portocaliu, bulina: p.sePoateConstrui, nume: "Construiește") { joc.ecran = .cladiri }
-                    Button { joc.start(.normal) } label: { Text("Aleargă").font(.joc(20, .black)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: 50) }.buttonStyle(Apasat(culori: Cul.verde, raza: 20, adanc: 5)).principal()
+                    Button { joc.start(.normal) } label: { Text("Aleargă").font(.joc(18, .black)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 50) }.buttonStyle(Apasat(culori: Cul.verde, raza: 20, adanc: 5)).principal()
                     Rotund(semn: "square.grid.2x2.fill", culori: Cul.mov, bulina: Meniu.areNoutati(p), nume: "Meniu") { joc.ecran = .meniu }
                 }
             }.padding(.horizontal, 13).padding(.bottom, 15).frame(maxHeight: .infinity, alignment: .bottom)
@@ -69,7 +69,7 @@ struct Cladiri: View {
         let p = joc.p, fs = Facilitate.din(lume), f = fs[min(ales, fs.count - 1)], q = min(parte, f.parti.count - 1)
         ZStack {
             VStack(spacing: 0) {
-                HStack(spacing: 2) { Inapoi(joc: joc, la: .acasa); VStack(alignment: .leading, spacing: 1) { Suma(fel: .aur, n: p.aur, m: 13); Suma(fel: .diamant, n: p.diamante, m: 13) }.umbraText(); Spacer() }.padding(.leading, 5).padding(.top, 4)
+                HStack(spacing: 2) { Inapoi(joc: joc, la: .acasa); VStack(alignment: .leading, spacing: 1) { Suma(fel: .aur, n: p.aur, m: 13); Suma(fel: .diamant, n: p.diamante, m: 13) }.umbraText(); Spacer() }.padding(.leading, 7).padding(.top, 7)
                 if fs.count > 1 {
                     HStack(spacing: 0) {
                         Sageata("chevron.left", ales > 0) { muta(ales - 1) }; Spacer(minLength: 0); Text(f.nume).font(.joc(14, .black)).foregroundStyle(.white).umbraText().multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8); Spacer(minLength: 0); Sageata("chevron.right", ales < fs.count - 1) { muta(ales + 1) }
@@ -83,7 +83,7 @@ struct Cladiri: View {
         .focusable().focused($focus).digitalCrownRotation($roata, from: 0, through: Double(f.parti.count - 1), by: 1, sensitivity: .low, isContinuous: false)
         .onChange(of: roata) { _, v in let n = Int(v.rounded()); if n != parte { parte = n; arata() } }
         .gesture(DragGesture(minimumDistance: 14).onEnded { g in if abs(g.translation.width) > abs(g.translation.height) { alege(parte + (g.translation.width < 0 ? 1 : -1), f) } })
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea()
         .onAppear { focus = true; ales = Captura.facilitate ?? primaNeterminata(p, fs); parte = Captura.parte ?? ceaMaiIeftina(p, fs[ales]); roata = Double(parte); arata() }
     }
     private func primaNeterminata(_ p: Progres, _ f: [Facilitate]) -> Int { f.firstIndex { !p.terminata($0) } ?? 0 }
@@ -120,7 +120,7 @@ struct Cladiri: View {
             } else { Label("La maximum", systemImage: "checkmark.seal.fill").font(.joc(15)).foregroundStyle(.green).frame(height: 46) }
         }
         .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12)
-        .background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.86)).ignoresSafeArea())
+        .background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
     }
 }
 /// Totul e la maximum: se poate trece în lumea următoare.
@@ -132,7 +132,7 @@ struct LumeaUrmatoare: View {
             Text("Totul e la maximum!").font(.joc(14)).foregroundStyle(Cul.aur)
             Button { joc.deschideLumea() } label: { VStack(spacing: 0) { Text(l.nume).font(.joc(17)).lineLimit(1).minimumScaleFactor(0.7); Suma(fel: .diamant, n: cost, m: 15, lipsa: !are) }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 52) }.buttonStyle(Apasat(culori: are ? Cul.mov : Cul.gri)).principal()
             Text(are ? "Vine și \(Personaj.toate[l.rawValue].nume), \(Personaj.toate[l.rawValue].descriere)" : "Diamante: de la șefi, cufere și misiuni").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
-        }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.86)).ignoresSafeArea())
+        }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
     }
 }
 
@@ -146,7 +146,7 @@ struct Personaje: View {
     var body: some View {
         let p = joc.p, x = Personaj.toate[i], liber = i < p.personaje, are = liber && p.costume[i][c], cost = Economie.costCostum[c]
         VStack(spacing: 0) {
-            HStack(spacing: 2) { Inapoi(joc: joc, la: .meniu); Suma(fel: .diamant, n: p.diamante, m: 14).umbraText(); Spacer() }.padding(.leading, 5).padding(.top, 4)
+            HStack(spacing: 2) { Inapoi(joc: joc, la: .meniu); Suma(fel: .diamant, n: p.diamante, m: 14).umbraText(); Spacer() }.padding(.leading, 7).padding(.top, 7)
             Spacer()
             HStack { Sag("chevron.left", i > 0) { muta(i - 1) }; Spacer(); Sag("chevron.right", i < 9) { muta(i + 1) } }.padding(.horizontal, 3)
             Spacer()
@@ -159,14 +159,14 @@ struct Personaje: View {
                             Button { joc.apasa(); c = k; arata() } label: { ZStack { Circle().fill(LinearGradient(colors: k == 3 ? Cul.portocaliu : [Cul.albastru, Cul.verde, Cul.mov][k], startPoint: .top, endPoint: .bottom)).frame(width: 26, height: 26); if k == c { Circle().strokeBorder(.white, lineWidth: 2.5).frame(width: 32, height: 32) }; if !p.costume[i][k] { Image(systemName: "lock.fill").font(.joc(12)).foregroundStyle(.white) } }.frame(width: 44, height: 36).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Personaj.costume[i][k])
                         }
                     }
-                    if are, p.personaj == i, p.costumAles[i] == c { Label(Personaj.costume[i][c], systemImage: "checkmark.circle.fill").font(.joc(14)).foregroundStyle(.green).frame(height: 48) } else {
+                    if are, p.personaj == i, p.costumAles[i] == c { Label(Personaj.costume[i][c], systemImage: "checkmark.circle.fill").font(.joc(14)).foregroundStyle(.green).frame(height: 30) } else {
                         let blocat = c == 3 && !p.legendare
                         Button { joc.alege(personaj: i, costum: c) } label: { HStack(spacing: 5) { Text(blocat ? "După lumea 10" : are ? "Alege" : Personaj.costume[i][c]).font(.joc(15)).lineLimit(1).minimumScaleFactor(0.65); if !are, !blocat { Suma(fel: .diamant, n: cost, m: 14, lipsa: p.diamante < cost) } }.padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(Apasat(culori: are || (!blocat && p.diamante >= cost) ? Cul.verde : Cul.gri)).disabled(blocat).principal()
                     }
                 } else { Label("Vine cu \(Lume(rawValue: i)!.nume)", systemImage: "lock.fill").font(.joc(13)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7).frame(height: 44) }
-            }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.86)).ignoresSafeArea())
+            }.padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 12).frame(maxWidth: .infinity).background(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20).fill(Cul.noapte.opacity(0.93)).ignoresSafeArea())
         }
-        .contentShape(Rectangle()).ignoresSafeArea(edges: .bottom)
+        .contentShape(Rectangle()).ignoresSafeArea()
         .focusable().focused($focus).digitalCrownRotation($roata, from: 0, through: 9, by: 1, sensitivity: .low, isContinuous: false)
         .onChange(of: roata) { _, v in let n = Int(v.rounded()); if n != i { muta(n) } }
         .gesture(DragGesture(minimumDistance: 14).onEnded { g in if abs(g.translation.width) > abs(g.translation.height) { muta(i + (g.translation.width < 0 ? 1 : -1)) } })

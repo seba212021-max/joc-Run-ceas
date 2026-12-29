@@ -180,6 +180,7 @@ final class Joc {
             afisaj.sfat = nil; afisaj.sageata = nil; afisaj.mesaj = nil; afisaj.sef = nil; afisaj.puteri = [0, 0, 0, 0, 0]; afisaj.aur = 0; afisaj.scor = 0; afisaj.metri = 0
             faza = .alearga
             motor.cere { [self] m in ceas = 0; ultimSfat = -1; m.oprit = false; m.arata(s, set) }
+            incarca = false      // la prima deschidere jocul intră direct în cursă, fără scena din meniu
             sunet.muzica("lume\(q.lume.rawValue)"); sunet.canta("start", 0.7); vibreaza(.start)
         }
     }
