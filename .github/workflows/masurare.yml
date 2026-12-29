@@ -1,5 +1,5 @@
 # Comparații de performanță în simulator, numai când mesajul commitului conține [masoara].
-# Lista este în unelte/masurare.txt; „baza” = commitul din unelte/baza.txt, compilat separat.
+# Comparațiile sunt în unelte/masurare.txt (12 runde), rulările lungi în unelte/durata.txt (una); „baza” = commitul din unelte/baza.txt, compilat separat.
 name: Masurare
 on:
   push:
@@ -26,6 +26,7 @@ jobs:
         with: { name: "resurse-${{ matrix.care }}", path: Joc/Resurse }
   simulator:
     needs: modele
+    strategy: { fail-fast: false, matrix: { lista: [masurare, durata] } }
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -41,8 +42,8 @@ jobs:
           set -o pipefail
           face() { (cd "$1" && xcodebuild -project Joc/Joc.xcodeproj -scheme JocCeas -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E 'error:|\*\*'); }
           face .
-          if grep -vE '^#' unelte/masurare.txt | cut -d'|' -f2 | grep -q baza; then face baza; fi
+          if grep -vE '^#' unelte/${{ matrix.lista }}.txt | cut -d'|' -f2 | grep -q baza; then face baza; fi
       - name: Rulări alternate
         run: |
           P=build/sim/Build/Products/Release-watchsimulator/JocCeas.app
-          unelte/masoara.sh unelte/masurare.txt "$(cat unelte/runde.txt)" "nou=$PWD/$P" "baza=$PWD/baza/$P"
+          unelte/masoara.sh "unelte/${{ matrix.lista }}.txt" "${{ matrix.lista == 'durata' && '1' || '12' }}" "nou=$PWD/$P" "baza=$PWD/baza/$P"

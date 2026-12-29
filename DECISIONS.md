@@ -43,3 +43,9 @@
 - Animațiile de personaj: numai gesturi de stat, câte unul de personaj. Record și înfrângere: neschimbate. Decorul apropiat și cel îndepărtat: neschimbate.
 - Lada care părea agățată de cer, la scor, nu era un defect de fizică: era aruncată de hoț și cobora drept, prin dreptul scorului. Acum se rotește și iese repede de acolo; clipa aterizării și coliziunile sunt aceleași.
 - „Test performanță” are „Grafica veche / nouă”: 6 minute, șase variante alternate de câte 12 s, cinci runde, într-un singur raport.
+- **Măsurat în simulator, 5 rulări alternate** (rularea 52522656938; mediana, apoi întinderea). Nu spune nimic despre ceas.
+  - Afișajul cursei: SwiftUI 2,99 ms de procesor [2,96–3,74], SpriteKit 3,41 ms [3,31–4,09]. Rămâne SwiftUI.
+  - Meniuri, cu și fără îmbunătățire: 0 cadre pierdute ca mediană la toate. Procesor: Power-up cu pictograme 1,30 / fără 1,39 ms; Personaje cu podium 1,26 / 1,25; Acasă cu gesturi 1,41 / 1,36; Cufere cu animație 2,75 / 2,52; Lumi cu imagini 1,33 / 1,31. Întinderile se suprapun; imaginile lumilor cer 1,9 MB în plus. Păstrate toate cinci.
+  - Construiește vechi 59,4 fps, 5 cadre pierdute; nou 60 fps, 0. Acasă vechi 1,35 ms, nou 1,41 ms.
+  - Cursa: cu toate îmbunătățirile, mediana a fost de **18 cadre pierdute [0–37]**; fără niciuna 0 [0–7]; versiunea veche 0 [0–40]; cu oricare una scoasă 0. Neconcludent, deci nu s-a hotărât nimic pe baza ei: „toate” rula imediat după o reinstalare în 3 runde din 5, iar cifrele fiecărei rulări nu se păstrau.
+  - Repetată cu 12 runde, ordine rotită, o cursă de încălzire necontorizată după fiecare instalare și cifrele fiecărei rulări scrise. Regula de păstrare este în `unelte/masurare.txt`, scrisă înainte de rulare.

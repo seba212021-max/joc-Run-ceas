@@ -34,6 +34,8 @@ struct Raport: Codable, Equatable {
     var comparatie: [Varianta]?
     /// Memoria la începutul măsurătorii și la sfârșitul ei, ca să se vadă dacă tot crește.
     var memorieInceputMB: Double?, memorieSfarsitMB: Double?
+    /// Douăzeci de citiri ale memoriei, la distanțe egale; numai la măsurătorile din CI.
+    var memorieInTimp: [Double]?
 }
 
 /// Botul aleargă la viteza maximă, în lumea cea mai grea, iar jocul se măsoară singur.
@@ -119,13 +121,14 @@ final class TestPerformanta {
             try? await Task.sleep(for: .seconds(2.5))
             let c = Colector(); c.durataTinta = sec; let t0 = secundeProcesor; var mem = memorieMB; let mem0 = mem
             j.motor.cere { $0.colector = c }
-            for _ in 0..<Int(sec * 2) { try? await Task.sleep(for: .milliseconds(500)); mem = max(mem, memorieMB) }
-            let cpu = secundeProcesor - t0, mem1 = memorieMB
+            var serie: [Double] = []; let pasi = Int(sec * 2), din = max(1, pasi / 20)
+            for i in 1...max(1, pasi) { try? await Task.sleep(for: .milliseconds(500)); let m = memorieMB; mem = max(mem, m); if i % din == 0 { serie.append((m * 10).rounded() / 10) } }
+            let cpu = secundeProcesor - t0, mem1 = memorieMB, inTimp = serie
             j.motor.cere { m in
                 m.colector = nil
                 var r = Raport(total: .init(c.total), ultimulMinut: .init(c.minut)); let n = Double(max(1, c.n))
                 r.msProcesorPeCadru = (c.ms / n * 1000).rounded() / 1000; r.msProcesorToatePeCadru = (cpu * 1e6 / n).rounded() / 1000; r.msProcesorMaxim = (c.msMax * 100).rounded() / 100
-                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.memorieInceputMB = (mem0 * 10).rounded() / 10; r.memorieSfarsitMB = (mem1 * 10).rounded() / 10; r.simulator = true
+                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.memorieInceputMB = (mem0 * 10).rounded() / 10; r.memorieSfarsitMB = (mem1 * 10).rounded() / 10; r.memorieInTimp = inTimp; r.simulator = true
                 if let d = try? JSONEncoder().encode(r) { try? d.write(to: .documentsDirectory.appending(path: "raport.json")) }
             }
         }
