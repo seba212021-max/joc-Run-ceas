@@ -345,7 +345,7 @@ struct Cufere: View {
                 CufarDeschis(r: r, c: c) { joc.apasa(); castig = nil }.transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }.animation(.spring(duration: 0.3), value: castig?.0)
-        .task { while Captura.cufar, !Task.isCancelled { castig = (Recompensa(aur: 1250, diamante: 12, chei: 1), .zilnic); try? await Task.sleep(for: .seconds(2)); castig = nil; try? await Task.sleep(for: .seconds(0.6)) } }
+        .task { while Captura.cufar > 0, !Task.isCancelled { castig = (Recompensa(aur: 1250, diamante: 12, chei: 1), .zilnic); if Captura.cufar == 2 { return }; try? await Task.sleep(for: .seconds(2)); castig = nil; try? await Task.sleep(for: .seconds(0.6)) } }
     }
     @ViewBuilder private func eticheta(_ c: Cufar, _ da: Bool, _ p: Progres, _ auriu: Bool) -> some View {
         switch c {

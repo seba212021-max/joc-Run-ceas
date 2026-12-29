@@ -1,0 +1,7 @@
+# nume|aplicație|secunde|argumente: testul de 2 minute, 8 runde
+# Întrebarea: cadrele de peste 50 ms vin de la grafica nouă sau de la Mac-ul din CI?
+# Regula, fixată înainte de rulare: grafica nouă rămâne dacă nu are semnificativ mai multe cadre pierdute decât „fără nimic”
+# și decât versiunea veche (test de permutare pe medie, p >= 0,05) și dacă întârzierile nu cad în aceeași secundă în mai mult de două runde.
+doua-toate|nou|120|-ecran cursa -greu 1 -bot 1
+doua-fara-nimic|nou|120|-ecran cursa -greu 1 -bot 1 -fara tot
+doua-veche|baza|120|-ecran cursa -greu 1 -bot 1

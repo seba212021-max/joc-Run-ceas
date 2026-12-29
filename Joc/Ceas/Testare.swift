@@ -36,6 +36,8 @@ struct Raport: Codable, Equatable {
     var memorieInceputMB: Double?, memorieSfarsitMB: Double?
     /// Douăzeci de citiri ale memoriei, la distanțe egale; numai la măsurătorile din CI.
     var memorieInTimp: [Double]?
+    /// Când a întârziat un cadru: secunda din măsurătoare și cât a durat, în ms. Cel mult 40.
+    var intarzieri: [[Double]]?
 }
 
 /// Botul aleargă la viteza maximă, în lumea cea mai grea, iar jocul se măsoară singur.
@@ -100,6 +102,7 @@ final class TestPerformanta {
                     r.msProcesorPeCadru = (d.ms / Double(max(1, d.n)) * 1000).rounded() / 1000; r.msProcesorToatePeCadru = ((Self.secundeProcesor - procesor) * 1e6 / Double(max(1, d.n))).rounded() / 1000; r.msProcesorMaxim = (d.msMax * 100).rounded() / 100; r.triunghiuriMaxim = d.tri; r.deseneMaxim = d.des; r.memorieMaximaMB = (mem * 10).rounded() / 10
                     r.temperaturaLaStart = start; r.temperaturaMaxima = cald; r.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled; r.intreruperi = intreruperi
                     r.trecut = r.total.trecut && r.ultimulMinut.trecut
+                    r.intarzieri = await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: c.lista) } }
                     if fel == .comparatie {
                         procesorFelii[felia % nv] += Self.secundeProcesor - procesorFelie
                         let parti = await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: c.parti) } }
@@ -128,7 +131,7 @@ final class TestPerformanta {
                 m.colector = nil
                 var r = Raport(total: .init(c.total), ultimulMinut: .init(c.minut)); let n = Double(max(1, c.n))
                 r.msProcesorPeCadru = (c.ms / n * 1000).rounded() / 1000; r.msProcesorToatePeCadru = (cpu * 1e6 / n).rounded() / 1000; r.msProcesorMaxim = (c.msMax * 100).rounded() / 100
-                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.memorieInceputMB = (mem0 * 10).rounded() / 10; r.memorieSfarsitMB = (mem1 * 10).rounded() / 10; r.memorieInTimp = inTimp; r.simulator = true
+                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.memorieInceputMB = (mem0 * 10).rounded() / 10; r.memorieSfarsitMB = (mem1 * 10).rounded() / 10; r.memorieInTimp = inTimp; r.intarzieri = c.lista; r.simulator = true
                 if let d = try? JSONEncoder().encode(r) { try? d.write(to: .documentsDirectory.appending(path: "raport.json")) }
             }
         }
@@ -153,10 +156,14 @@ final class Colector: @unchecked Sendable {
     struct Parte: Sendable { var m = Masuratoare(), ms = 0.0, n = 0, toate = 0 }
     private(set) var parti = [Parte](repeating: Parte(), count: TestPerformanta.variante.count)
     private var activa = -1, sarite = 0
+    private var intarzieri: [SIMD2<Double>] = { var a = [SIMD2<Double>](); a.reserveCapacity(40); return a }()
+    var lista: [[Double]] { intarzieri.map { [($0.x * 10).rounded() / 10, $0.y.rounded()] } }
     /// Primele cadre de după schimbare nu se pun la socoteală.
     func trece(la k: Int) { activa = k; sarite = 30; parti[k].m.intrerupe() }
     func cadru(la t: Double, ms m: Double, triunghiuri q: Int, desene d: Int) {
+        let inainte = total.pierdute, durata = total.durata
         total.cadru(la: t); minut.cadru(la: t)
+        if total.pierdute > inainte, intarzieri.count < 40 { intarzieri.append([total.durata, (total.durata - durata) * 1000]) }
         // „ultimul minut” = ultima fereastră de 60 s; la scurgerea ei începe alta
         if minut.durata >= 60, fereastraNoua { minut = Masuratoare() }
         if activa >= 0 { parti[activa].toate += 1; if sarite > 0 { sarite -= 1 } else { parti[activa].m.cadru(la: t); parti[activa].ms += m; parti[activa].n += 1 } }

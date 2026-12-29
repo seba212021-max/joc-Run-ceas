@@ -12,8 +12,8 @@ enum Captura {
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let toate = activa && d.bool(forKey: "toate")
-    /// Deschide cufărul la nesfârșit.
-    static let cufar = activa && d.bool(forKey: "cufar")
+    /// Deschide cufărul la nesfârșit; cu 2 îl lasă deschis, pentru captură.
+    static let cufar = intreg("cufar") ?? 0
     /// Trece prin toate meniurile, câte unul la 0,4 s. Pe rândul lui: cu două `&&` în aceeași declarație statică, compilatorul (6.2) îi dă celei de-a doua valoarea primei.
     static let plimba = activa && d.bool(forKey: "plimba")
     static let proba = intreg("proba")
