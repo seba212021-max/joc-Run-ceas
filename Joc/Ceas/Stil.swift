@@ -1,15 +1,47 @@
 import RunnerCore
 import SwiftUI
 
-/// Culorile și piesele de interfață folosite peste tot.
-enum Cul {
-    static let noapte = Color(red: 0.10, green: 0.07, blue: 0.26), panou = Color(red: 0.16, green: 0.12, blue: 0.38), contur = Color(red: 0.36, green: 0.29, blue: 0.68)
-    static let aur = Color(red: 1.0, green: 0.80, blue: 0.16), diamant = Color(red: 0.35, green: 0.86, blue: 1.0), cheie = Color(red: 1.0, green: 0.62, blue: 0.30), fragment = Color(red: 0.75, green: 0.60, blue: 1.0)
-    static let portocaliu = [Color(red: 1.0, green: 0.72, blue: 0.20), Color(red: 1.0, green: 0.42, blue: 0.12)], verde = [Color(red: 0.55, green: 0.90, blue: 0.30), Color(red: 0.18, green: 0.68, blue: 0.28)]
-    static let albastru = [Color(red: 0.40, green: 0.72, blue: 1.0), Color(red: 0.18, green: 0.42, blue: 0.92)], mov = [Color(red: 0.72, green: 0.50, blue: 1.0), Color(red: 0.46, green: 0.24, blue: 0.86)], gri = [Color(white: 0.52), Color(white: 0.36)]
-    static let rosu = [Color(red: 1.0, green: 0.45, blue: 0.42), Color(red: 0.86, green: 0.18, blue: 0.26)], cyan = [Color(red: 0.40, green: 0.88, blue: 1.0), Color(red: 0.10, green: 0.58, blue: 0.88)]
+/// Stilul premium: fundal aproape negru, suprafețe închise cu un contur fin și un singur buton auriu pe ecran.
+enum Lux {
+    private static func h(_ x: UInt32) -> Color { Color(red: Double(x >> 16 & 255) / 255, green: Double(x >> 8 & 255) / 255, blue: Double(x & 255) / 255) }
+    static let fundal = LinearGradient(colors: [h(0x07070D), h(0x12111D)], startPoint: .top, endPoint: .bottom)
+    static let negru = h(0x07070D), panou = h(0x12111D), card = h(0x1B1A28), contur = Color.white.opacity(0.08)
+    static let auriu = LinearGradient(colors: [h(0xFFD27A), h(0xF2A83B)], startPoint: .top, endPoint: .bottom), aur = h(0xFFD27A), peAuriu = h(0x2A1A05)
+    static let diamant = h(0x5ADCFF), cheie = h(0xFF9F4D), fragment = h(0xBF99FF), gata = h(0x5FD98A), pericol = h(0xFF6B66)
+    static let text = Color.white, stins = Color.white.opacity(0.64)
 }
-extension Font { static func joc(_ m: CGFloat, _ g: Font.Weight = .heavy) -> Font { .system(size: m, weight: g, design: .rounded) } }
+extension Font {
+    /// Trei trepte: `.bold` pentru cifre și titluri, `.semibold` pentru butoane, `.medium` pentru restul. Nimic sub 13 puncte.
+    static func lux(_ m: CGFloat, _ g: Font.Weight = .semibold) -> Font { .system(size: max(13, m), weight: g, design: .rounded) }
+}
+
+/// Acțiunea principală a ecranului. Una singură.
+struct ButonAuriu: ButtonStyle {
+    var raza: CGFloat = 23
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(Lux.peAuriu).background(RoundedRectangle(cornerRadius: raza, style: .continuous).fill(Lux.auriu))
+            .contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed)
+    }
+}
+/// Orice alt buton: închis, cu un contur abia văzut.
+struct ButonDiscret: ButtonStyle {
+    var raza: CGFloat = 23
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(Lux.text).background(RoundedRectangle(cornerRadius: raza, style: .continuous).fill(Lux.card).overlay(RoundedRectangle(cornerRadius: raza, style: .continuous).strokeBorder(Lux.contur, lineWidth: 1)))
+            .contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed)
+    }
+}
+/// Numai pentru un pas care nu se mai poate întoarce.
+struct ButonPericol: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(.white).background(RoundedRectangle(cornerRadius: 23, style: .continuous).fill(Color(red: 0.78, green: 0.22, blue: 0.22)))
+            .contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: c.isPressed)
+    }
+}
+extension View {
+    /// Pe un ecran cu mai multe butoane la fel, numai unul primește auriul.
+    @ViewBuilder func buton(auriu: Bool, raza: CGFloat = 22) -> some View { if auriu { buttonStyle(ButonAuriu(raza: raza)) } else { buttonStyle(ButonDiscret(raza: raza)) } }
+}
 
 func numar(_ n: Int) -> String {
     if n < 100_000 { return n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "ro_RO"))) }
@@ -22,89 +54,100 @@ func durata(_ s: Double) -> String {
     return m < 60 ? "\(m) min" : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min"
 }
 
-/// Buton cu volum: se apasă în jos ca într-un joc.
-struct Apasat: ButtonStyle {
-    var culori = Cul.portocaliu, raza: CGFloat = 16, adanc: CGFloat = 4
-    @Environment(\.isEnabled) private var activ
-    func makeBody(configuration c: Configuration) -> some View {
-        let q = activ ? culori : Cul.gri, jos = c.isPressed ? adanc - 1 : 0
-        c.label
-            .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 0, y: 1)
-            .background { RoundedRectangle(cornerRadius: raza, style: .continuous).fill(LinearGradient(colors: q, startPoint: .top, endPoint: .bottom)).overlay(RoundedRectangle(cornerRadius: raza, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 1.5)) }
-            .offset(y: jos)
-            .background { RoundedRectangle(cornerRadius: raza, style: .continuous).fill(q[1]).brightness(-0.25).offset(y: adanc) }
-            .padding(.bottom, adanc)
-            .contentShape(Rectangle())
-    }
-}
-
 enum Moneda2 { case aur, diamant, cheie, fragment
-    var culoare: Color { switch self { case .aur: Cul.aur; case .diamant: Cul.diamant; case .cheie: Cul.cheie; case .fragment: Cul.fragment } }
+    var culoare: Color { switch self { case .aur: Lux.aur; case .diamant: Lux.diamant; case .cheie: Lux.cheie; case .fragment: Lux.fragment } }
 }
 struct Pictograma: View {
     let fel: Moneda2; var m: CGFloat = 13
     var body: some View {
         switch fel {
         case .aur: Circle().fill(LinearGradient(colors: [Color(red: 1, green: 0.90, blue: 0.40), Color(red: 0.98, green: 0.66, blue: 0.08)], startPoint: .top, endPoint: .bottom)).overlay(Circle().strokeBorder(Color(red: 0.80, green: 0.46, blue: 0.02), lineWidth: m * 0.12)).overlay(Image(systemName: "pawprint.fill").font(.system(size: m * 0.48)).foregroundStyle(Color(red: 0.72, green: 0.40, blue: 0.0))).frame(width: m, height: m)
-        case .diamant: Image(systemName: "diamond.fill").font(.system(size: m * 0.95)).foregroundStyle(LinearGradient(colors: [.white, Cul.diamant, Color(red: 0.1, green: 0.55, blue: 0.95)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: m, height: m)
-        case .cheie: Image(systemName: "key.fill").font(.system(size: m * 0.9)).foregroundStyle(Cul.cheie).frame(width: m, height: m)
-        case .fragment: Image(systemName: "puzzlepiece.fill").font(.system(size: m * 0.9)).foregroundStyle(Cul.fragment).frame(width: m, height: m)
+        case .diamant: Image(systemName: "diamond.fill").font(.system(size: m * 0.95)).foregroundStyle(LinearGradient(colors: [.white, Lux.diamant, Color(red: 0.1, green: 0.55, blue: 0.95)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: m, height: m)
+        case .cheie: Image(systemName: "key.fill").font(.system(size: m * 0.9)).foregroundStyle(Lux.cheie).frame(width: m, height: m)
+        case .fragment: Image(systemName: "puzzlepiece.fill").font(.system(size: m * 0.9)).foregroundStyle(Lux.fragment).frame(width: m, height: m)
         }
     }
 }
-/// Pictogramă și sumă.
-struct Suma: View {
-    let fel: Moneda2, n: Int; var m: CGFloat = 13; var plus = false; var lipsa = false
+/// Pictogramă și sumă. Când nu ajunge, suma este roșie.
+struct Pret: View {
+    let fel: Moneda2, n: Int; var m: CGFloat = 14; var lipsa = false; var culoare: Color? = nil; var plus = false
     var body: some View {
-        HStack(spacing: 3) { Pictograma(fel: fel, m: m); Text((plus ? "+" : "") + numar(n)).font(.joc(m)).monospacedDigit().foregroundStyle(lipsa ? Color(red: 1, green: 0.55, blue: 0.5) : .white) }.fixedSize()
+        HStack(spacing: 3) { Pictograma(fel: fel, m: m); Text((plus ? "+" : "") + numar(n)).font(.lux(m, .bold)).monospacedDigit().foregroundStyle(lipsa ? Lux.pericol : culoare ?? Lux.text) }.lineLimit(1).fixedSize()
     }
 }
-/// Banii strânși, sus în meniuri.
-struct Punga: View {
-    let p: Progres; var tot = true
+/// Ce ai strâns, într-o capsulă închisă. Fiecare ecran arată numai banii de care are nevoie.
+struct Capsula: View {
+    let p: Progres; var feluri: [Moneda2] = [.aur, .diamant]
+    private func cat(_ f: Moneda2) -> Int { switch f { case .aur: p.aur; case .diamant: p.diamante; case .cheie: p.chei; case .fragment: p.fragmente } }
     var body: some View {
-        HStack(spacing: 7) { Suma(fel: .aur, n: p.aur, m: 12); Suma(fel: .diamant, n: p.diamante, m: 12); if tot { Suma(fel: .cheie, n: p.chei, m: 12) } }
-            .padding(.horizontal, 9).padding(.vertical, 4).background(Capsule().fill(.black.opacity(0.42)))
+        let lung = feluri.reduce(0) { $0 + numar(cat($1)).count } > 9      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas
+        HStack(spacing: lung ? 6 : 8) { ForEach(feluri, id: \.self) { Pret(fel: $0, n: cat($0), m: lung ? 13 : 14) } }
+            .padding(.horizontal, lung ? 7 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
     }
 }
 struct Cartonas<C: View>: View {
-    var culoare = Cul.panou; @ViewBuilder let continut: C
-    var body: some View { continut.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(culoare).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Cul.contur, lineWidth: 1.5))) }
+    var ales = false; @ViewBuilder let continut: C
+    var body: some View { continut.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Lux.card).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(ales ? Lux.aur.opacity(0.7) : Lux.contur, lineWidth: 1))) }
+}
+/// Titlul unui cartonaș; o atingere arată sau ascunde detaliile.
+struct TitluDetalii<V: View>: View {
+    let titlu: String, deschis: Bool, f: () -> Void; @ViewBuilder let langa: V
+    var body: some View {
+        Button(action: f) {
+            HStack(spacing: 6) { langa; Text(titlu).font(.lux(15, .bold)).foregroundStyle(Lux.text).lineLimit(1).minimumScaleFactor(0.87); Spacer(minLength: 2); Image(systemName: deschis ? "chevron.up" : "info.circle").font(.lux(14)).foregroundStyle(Lux.stins) }.frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).padding(.vertical, -6).accessibilityHint(deschis ? "Ascunde detaliile" : "Arată detaliile")
+    }
+}
+/// Text ajutător.
+struct Nota: View {
+    let t: String; init(_ t: String) { self.t = t }
+    var body: some View { Text(t).font(.lux(13, .medium)).foregroundStyle(Lux.stins).fixedSize(horizontal: false, vertical: true) }
 }
 struct Bara: View {
-    let f: Double; var culori = Cul.verde; var h: CGFloat = 8
-    var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(.black.opacity(0.45)); Capsule().fill(LinearGradient(colors: culori, startPoint: .top, endPoint: .bottom)).frame(width: max(f > 0 ? h : 0, g.size.width * min(1, f))) } }.frame(height: h) }
+    let f: Double; var culoare = Lux.aur; var h: CGFloat = 5
+    var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.14)); Capsule().fill(f >= 1 ? Lux.gata : culoare).frame(width: max(f > 0 ? h : 0, g.size.width * min(1, f))) } }.frame(height: h) }
 }
-struct Trepte: View {
+/// Treptele unei părți: cât e gata și cât mai e.
+struct TrepteLux: View {
     let n: Int; var din = Economie.niveluriParte
-    var body: some View { HStack(spacing: 2.5) { ForEach(0..<din, id: \.self) { i in RoundedRectangle(cornerRadius: 2).fill(i < n ? AnyShapeStyle(LinearGradient(colors: Cul.verde, startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(.white.opacity(0.18))).frame(height: 6) } } }
+    var body: some View { HStack(spacing: 3) { ForEach(0..<din, id: \.self) { i in Capsule().fill(i < n ? AnyShapeStyle(n == din ? AnyShapeStyle(Lux.gata) : AnyShapeStyle(Lux.aur)) : AnyShapeStyle(.white.opacity(0.16))).frame(height: 4) } } }
+}
+/// Buton rotund, cu cel mult o bulină aurie.
+struct RotundLux: View {
+    let semn: String, bulina: Bool, nume: String, f: () -> Void
+    var body: some View {
+        Button(action: f) { Image(systemName: semn).font(.lux(17)).frame(width: 46, height: 46) }.buttonStyle(ButonDiscret())
+            .overlay(alignment: .topTrailing) { if bulina { Circle().fill(Lux.aur).frame(width: 9, height: 9).padding(3) } }.accessibilityLabel(nume)
+    }
 }
 
-/// Cadrul comun al ecranelor cu listă: înapoi, titlu, banii și conținutul care se derulează cu coroana.
+/// Cadrul comun al ecranelor cu listă. Înapoi și titlul rămân pe loc; conținutul trece pe sub ele, deci nu ajunge niciodată sub ceas.
 struct Pagina<C: View>: View {
-    let joc: Joc, titlu: String; var inapoi: Ecran = .meniu; var bani = true
+    let joc: Joc, titlu: String; var inapoi: Ecran = .meniu; var bani: [Moneda2] = [.aur, .diamant]
     @ViewBuilder let continut: C
     @FocusState private var focus: Bool
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    Inapoi(joc: joc, la: inapoi); Text(titlu).font(.joc(18)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.65); Spacer(minLength: 54)
-                }.padding(.top, 6)
-                if bani { Punga(p: joc.p) }
+                if !bani.isEmpty { Capsula(p: joc.p, feluri: bani) }
                 continut
-            }.padding(.horizontal, 9).padding(.bottom, 26)
+            }.padding(.horizontal, 9).padding(.top, 52).padding(.bottom, 26)
         }
         .defaultScrollAnchor(Captura.jos ? .bottom : .top)
-        .ignoresSafeArea()
         .focusable().focused($focus).onAppear { focus = true }
-        .background(LinearGradient(colors: [Cul.noapte, Color(red: 0.20, green: 0.10, blue: 0.40)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .overlay(alignment: .top) {
+            HStack(spacing: 3) { Inapoi(joc: joc, la: inapoi); Text(titlu).font(.lux(17, .bold)).foregroundStyle(Lux.text).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 54) }
+                .padding(.leading, 6).padding(.top, 4).frame(height: 56, alignment: .top)
+                .background(LinearGradient(stops: [.init(color: Lux.negru, location: 0), .init(color: Lux.negru, location: 0.8), .init(color: Lux.negru.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+        }
+        .ignoresSafeArea()
+        .background(Lux.fundal.ignoresSafeArea())
     }
 }
 struct Inapoi: View {
     let joc: Joc, la: Ecran
     var body: some View {
-        Button { joc.apasa(); joc.ecran = la } label: { Image(systemName: "chevron.left").font(.joc(17)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(.black.opacity(0.4))).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel("Înapoi")
+        Button { joc.apasa(); joc.ecran = la } label: { Image(systemName: "chevron.left").font(.lux(16)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(Lux.panou.opacity(0.9)).overlay(Circle().strokeBorder(Lux.contur, lineWidth: 1))).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel("Înapoi")
     }
 }
 extension View {
