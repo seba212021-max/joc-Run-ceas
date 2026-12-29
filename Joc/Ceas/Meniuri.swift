@@ -9,6 +9,7 @@ struct Acasa: View {
     var body: some View {
         let p = joc.p, deConstruit = p.sePoateConstrui
         ZStack {
+            UmbraSus()
             VStack(alignment: .leading, spacing: 3) {
                 Capsula(p: p)
                 Text(p.lume.nume).font(.lux(13)).foregroundStyle(.white).umbraText().padding(.leading, 10)
@@ -103,6 +104,7 @@ struct Cladiri: View {
     var body: some View {
         let p = joc.p, fs = Facilitate.din(lume), f = fs[min(ales, fs.count - 1)], q = min(parte, f.parti.count - 1)
         ZStack {
+            UmbraSus()
             if fs.count > 1 {
                 HStack { Sageata("chevron.left", ales > 0) { muta(ales - 1) }; Spacer(); Sageata("chevron.right", ales < fs.count - 1) { muta(ales + 1) } }.padding(.horizontal, 2).padding(.top, 74).frame(maxHeight: .infinity, alignment: .top)
             }
@@ -441,11 +443,11 @@ struct InsignaPrimita: View {
     @State private var mare = false
     var body: some View {
         VStack(spacing: 5) {
-            DesenInsigna(i: i, m: 76).scaleEffect(mare ? 1 : 0.2).rotationEffect(.degrees(mare ? 0 : -200))
+            DesenInsigna(i: i, m: 62).scaleEffect(mare ? 1 : 0.2).rotationEffect(.degrees(mare ? 0 : -200))
             Text(i.nume).font(.lux(15)).foregroundStyle(Lux.stins)
             Text("Aur x\(joc.p.prestigiu + 1)").font(.lux(26, .bold)).foregroundStyle(Lux.aur)
             Button { joc.inchideInsigna(); joc.ecran = .acasa } label: { Text("Mai departe").font(.lux(16, .bold)).frame(width: 160, height: 44) }.buttonStyle(ButonAuriu()).principal().padding(.top, 3)
-        }.padding(.top, 26).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal.ignoresSafeArea()).onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.45)) { mare = true } }
+        }.padding(.top, 30).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lux.fundal).ignoresSafeArea().onAppear { withAnimation(.spring(duration: 0.8, bounce: 0.45)) { mare = true } }
     }
 }
 

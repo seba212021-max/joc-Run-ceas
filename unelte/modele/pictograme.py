@@ -40,7 +40,7 @@ def diamant():
 
 
 def cheie():
-    m = Model(""); c = "#FF9F4D"
+    m = Model(""); c = "#FF6A3D"
     m.tor((0, .23, 0), .17, .075, c, n=28, m=12, rot=(90, 0, 0), luciu=1); m.cil((0, -.15, 0), .07, .56, c, n=16, luciu=1, bizou=.02)
     for y, l in ((-.36, .24), (-.20, .17)): m.cutie((.05 + l / 2, y, 0), (l, .1, .11), c, r=.02, luciu=1)
     return m

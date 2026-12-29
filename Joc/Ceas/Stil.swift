@@ -83,6 +83,10 @@ struct Desen: View {
     init(_ n: String, _ m: CGFloat) { self.n = n; self.m = m }
     var body: some View { Image(n).resizable().interpolation(.high).scaledToFit().frame(width: m, height: m) }
 }
+/// Umbră fixă sub ceas și sub titlu, peste scena 3D: textul alb se citește și pe zăpadă.
+struct UmbraSus: View {
+    var body: some View { LinearGradient(colors: [.black.opacity(0.5), .black.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom).frame(height: 76).frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false) }
+}
 extension Putere { var desen: String { ["ic_magnet", "ic_casca", "ic_aurDublu", "ic_avion", "ic_scorDublu"][rawValue] } }
 extension Cufar { var desen: String { self == .diamant ? "ic_cufar_2" : self == .zilnic ? "ic_cufar_1" : "ic_cufar_0" } }
 /// Pictogramă și sumă. Când nu ajunge, suma este roșie.
