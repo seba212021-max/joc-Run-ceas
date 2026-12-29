@@ -18,6 +18,7 @@ F="$(xcrun simctl get_app_container "$D" "$ID" data)/Documents/proba.json"
 cp "$F" "$OUT/proba.json"; cat "$OUT/proba.json"
 # erori de shader, dacă există
 lim 60 xcrun simctl spawn "$D" log show --last 3m --predicate 'process == "ProbaCeas"' 2>/dev/null | grep -iE 'shader|scenekit|metal' | grep -iE 'error|fail' | head -20 | tee "$OUT/erori-shader.txt" || true
+[ -s "$OUT/erori-shader.txt" ] && { echo "Erori de shader"; exit 1; } || rm -f "$OUT/erori-shader.txt"
 cmp -s "$OUT/ceas-1.png" "$OUT/ceas-2.png" && { echo "Imaginea stă pe loc"; exit 1; }
 python3 - "$OUT/proba.json" <<'P'
 import json, sys
