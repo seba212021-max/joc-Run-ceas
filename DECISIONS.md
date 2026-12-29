@@ -27,3 +27,5 @@
 ## Interfața premium (documentul al doilea)
 - Punctul de revenire este commitul `7112ef3` (tagul `inainte-de-premium` există numai local, fiindcă mediul de lucru nu poate urca taguri). `unelte/baza.txt` ține commitul cu aceeași grafică plus instrumentul de măsurare; cu el se compară totul.
 - Comparațiile rulează în CI când mesajul commitului conține `[masoara]`: cel puțin 5 rulări alternate, mediană și întindere. Simulatorul prinde regresii, nu dovedește 60 fps pe ceas.
+- Un singur buton auriu pe ecran. La Construiește este cel cu aur; dacă aurul nu ajunge, dar diamantele da, devine auriu „pe loc”.
+- În cursă, scorul, mesajele și sfaturile din tutorial stau în primele 75 de puncte. Cercurile power-up-urilor au coborât lângă personaj, ca zona y 75–140, unde apar obstacolele, să rămână liberă.
