@@ -21,6 +21,14 @@ while IFS='|' read -r nume secunde arg <&3; do
   if [ -f "$DATE/raport.json" ]; then cp "$DATE/raport.json" "$OUT/$nume.json"; echo "$nume: $(cat "$OUT/$nume.json")"; else echo "$nume"; fi
 done 3< "$OUT/.lista"
 rm -f "$OUT/.lista"
+# Actualizarea: un progres avansat, salvat de joc, trebuie să rămână întreg după o instalare peste
+lanseaza -captura 1 -lume 4; sleep 6
+radacina() { xcrun simctl get_app_container "$D" "$ID" data; }
+Z="$(radacina)/Library/Application Support/Zori"; rm -rf "$Z"; mkdir -p "$Z"; xcrun simctl terminate "$D" "$ID"; cp "$(radacina)/tmp/captura/"* "$Z/"
+S1=$(cd "$Z" && cat -- * | shasum); lim 180 xcrun simctl install "$D" "$APP"
+S2=$(cd "$(radacina)/Library/Application Support/Zori" && cat -- * | shasum)
+[ "$S1" = "$S2" ] && echo "Instalarea peste: progresul este neschimbat" || { echo "Instalarea peste a schimbat progresul"; exit 1; }
+lanseaza; sleep 12; lim 60 xcrun simctl io "$D" screenshot "$OUT/dupa-actualizare.png" >/dev/null 2>&1
 lim 90 xcrun simctl spawn "$D" log show --last 15m --predicate 'process == "JocCeas"' 2>/dev/null | grep -iE 'shader|scenekit|metal|fatal' | grep -iE 'error|fail|fatal' | sort -u -k4 | head -20 > "$OUT/erori.txt" || true
 if [ -s "$OUT/erori.txt" ]; then cat "$OUT/erori.txt"; else rm -f "$OUT/erori.txt"; fi
 xcrun simctl delete "$D"
