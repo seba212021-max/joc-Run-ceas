@@ -197,6 +197,8 @@ class Model:
         """Membru rotunjit între două puncte."""
         A, B = Vector(a), Vector(b); d = (B - A).normalized()
         p, r = [], []
+        if DET[0] < .6:     # varianta simplă: patru inele
+            return self.tub([A - d * ra * .9, A, B, B + d * rb * .9], [ra * .35, ra, rb, rb * .35], culoare, n=n, **k)
         for f, q in ((-1, 0.12), (-0.8, 0.6), (-0.35, 0.94)): p.append(A + d * ra * f); r.append(ra * q)
         for f in (0.0, 0.5, 1.0): p.append(A.lerp(B, f)); r.append(ra + (rb - ra) * f)
         for f, q in ((0.35, 0.94), (0.8, 0.6), (1, 0.12)): p.append(B + d * rb * f); r.append(rb * q)

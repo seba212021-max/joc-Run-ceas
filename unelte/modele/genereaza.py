@@ -8,7 +8,7 @@ def lista():
     import personaje
     r = []
     for i, f in enumerate(personaje.TOATE):
-        for c in range(4): r.append((f"p{i}_{c}", f, (c,), dict(raze=64, distanta=.8, tarie=.7, sol=False, det=.7)))
+        for c in range(4): r.append((f"p{i}_{c}", f, (c,), dict(raze=64, distanta=.8, tarie=.7, sol=False, det=.62)))
     try:
         import comune; r += comune.lista()
     except ImportError: pass

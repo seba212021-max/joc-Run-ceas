@@ -9,7 +9,7 @@ AUR, AUR2 = "#FFC61A", "#FF4FD0"
 
 def _moneda(m, i, c, det):
     a, b = hexa(c), intuneca(hexa(c), .74)
-    if not det: m.strung((0, 0, 0), [(.35, -.05), (.35, .05)], a, n=8, rot=(90, 0, 0), os=i, luciu=1, unghi=40); return
+    if not det: m.strung((0, 0, 0), [(.35, -.05), (.35, .05)], a, n=7, rot=(90, 0, 0), os=i, luciu=1, unghi=40); return
     m.strung((0, 0, 0), [(.2, -.03), (.23, -.055), (.35, -.045), (.35, .045), (.23, .055), (.2, .03)], a, n=10, rot=(90, 0, 0), os=i, luciu=1, unghi=60, grad=lambda p, q: b if math.hypot(p.x, p.y) < .215 else a)
 
 
@@ -21,7 +21,7 @@ def aur(culoare):
 
 
 def umbre():
-    m = Model("", [(0, 0, 0)] * 24); n = 9
+    m = Model("", [(0, 0, 0)] * 24); n = 8
     for i in range(24):
         m.strung((0, 0, 0), [(1, 0), (.62, .0001), (0, .0002)], (0, 0, 0), n=n, os=i, capace=False, unghi=80)
     # transparența stă în canalul de material: plin în mijloc, zero la margine
@@ -214,7 +214,7 @@ def ciordila():
     m = Model("", schelet(corp=(0, .95, 0), cap=(0, 1.72, .08), urecheS=(-.2, 2.35, 0), urecheD=(.2, 2.35, 0), bratS=(-.46, 1.55, 0), manaS=(-.75, 1.2, 0), bratD=(.46, 1.55, 0), manaD=(.75, 1.2, 0),
               coapsaS=(-.2, .9, 0), piciorS=(-.22, .48, -.05), coapsaD=(.2, .9, 0), piciorD=(.22, .48, -.05), coada1=(0, 1.0, -.42), coada2=(0, 1.0, -.85), coada3=(0, 1.0, -1.25), spate=(0, 1.4, -.4), pleoape=(0, 2.1, .3), gura=(0, 1.95, .5)))
     m.strung((0, 1.28, 0), [(.12, -.52), (.36, -.42), (.50, -.15), (.50, .12), (.38, .38), (.2, .55)], N, n=14, scara=(1, 1, .92), os=0, luciu=.8)
-    m.sfera((0, 1.2, .16), (.38, .46, .36), A, n=12, os=0, luciu=.6)
+    m.sfera((0, 1.2, .2), (.39, .46, .36), A, n=14, os=0, luciu=.6)
     m.tor((0, .92, 0), .43, .05, M, n=14, m=5, scara=(1, 1, .92), os=0, luciu=1)
     m.sfera((0, 2.06, .06), (.40, .38, .38), N, n=14, os=1, luciu=.8)
     m.strung((0, 1.98, .62), [(.17, -.32), (.13, .0), (.07, .25), (.01, .4)], M, n=8, rot=(98, 0, 0), os=1, luciu=.9)
@@ -349,8 +349,8 @@ def lista():
     j = dict(raze=32, distanta=.8, tarie=.6, sol=False); f = dict(coace=False)
     r = [("aur", aur, (AUR,), f), ("aur2", aur, (AUR2,), f), ("umbre", umbre, (), f), ("particule", particule, (), f), ("confeti", confeti, (), f), ("linii", linii, (), f), ("scut", scut, (), f),
          ("put_magnet", magnet, (), j), ("put_casca", casca, (), j), ("casca", casca, (True,), j), ("put_aurDublu", aur_dublu, (), j), ("put_avion", avion_putere, (), j), ("put_scorDublu", scor_dublu, (), j),
-         ("cheie", cheie, (), j), ("diamant", diamant, (), j), ("portal", portal, (), j), ("bomba", bomba, ("#E0243C",), j), ("bomba_albastra", bomba, ("#2F8CFF", True), j), ("tinta", tinta, (), f), ("sef_jos", sef_jos, (), f), ("sef_inalt", sef_inalt, (), f), ("sef_plin", sef_plin, (), j),
-         ("avion", avion, (), j), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.5)),
+         ("cheie", cheie, (), j), ("diamant", diamant, (), j), ("portal", portal, (), dict(j, det=.7)), ("bomba", bomba, ("#E0243C",), j), ("bomba_albastra", bomba, ("#2F8CFF", True), j), ("tinta", tinta, (), f), ("sef_jos", sef_jos, (), f), ("sef_inalt", sef_inalt, (), f), ("sef_plin", sef_plin, (), j),
+         ("avion", avion, (), dict(j, det=.75)), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.5)),
          ("o_jos_8", hot_jos, (), dict(raze=32, fix=True)), ("o_plin_8", hot_plin, (), dict(raze=32, fix=True)), ("o_inalt_8", hot_inalt, (), dict(raze=32, fix=True)), ("punct", arc_punct, (), dict(raze=32, fix=True))]
     for v in range(3):
         r += [(f"bonus_{v}", drum_bonus, (v,), dict(raze=32, sol=False, fix=True, det=.75)), (f"bonus_{v}_d", drum_bonus, (v,), dict(raze=24, sol=False, det=.5, fix=True))]

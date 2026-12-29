@@ -167,7 +167,8 @@ public final class Partida: Spectacol {
         fulger = max(0, fulger - dt * 2.2); cadru.fulger = fulger
 
         // --- drumul și decorul
-        let i0 = Int(((s - 9) / 20).rounded(.down))
+        // camera nu vede nimic la mai mult de 2 m în spatele jucătorului
+        let i0 = Int(((s - 2) / 20).rounded(.down))
         for i in i0..<(i0 + 6) {
             let z = Double(i) * 20 - s, h = (i &* 2654435761) >> 7 & 0xFFFF
             let aproape = z < (c.hot.activ || c.sef.activ ? 3 : [2, 8, 14][calitate])
@@ -255,7 +256,7 @@ public final class Partida: Spectacol {
         var ultimSemafor = -1.0
         for o in cursa.camp.obstacole {
             let d = o.z - s
-            guard d < 78, o.sfarsit - s > -7 else { continue }
+            guard d < 78, o.sfarsit - s > -4 else { continue }
             let p = o.poza(s: s), x = Float(p.x), z = -Float(p.z - s), y = Float(p.y), l = Float(o.lungime)
             switch o.fel {
             case .platforma:

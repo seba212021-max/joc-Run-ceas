@@ -42,7 +42,9 @@ struct Particule {
             p[i].vit.y -= p[i].greutate * dt
             p[i].poz += p[i].vit * dt; p[i].poz.z += inapoi
             if p[i].poz.y < 0.04, p[i].greutate > 0 { p[i].poz.y = 0.04; p[i].vit *= 0.4 }
-            let f = p[i].viata / p[i].total, s = p[i].marime * (p[i].creste > 0 ? (1 + p[i].creste * (1 - f)) * min(1, f * 2.2) : min(1, f * 1.8))
+            // fumul și focul se micșorează lângă cameră, ca să nu acopere jucătorul
+            let langa = i >= 32 && !confeti ? limita((1 - p[i].poz.z) / 7, 0.12, 1) : 1
+            let f = p[i].viata / p[i].total, s = langa * p[i].marime * (p[i].creste > 0 ? (1 + p[i].creste * (1 - f)) * min(1, f * 2.2) : min(1, f * 1.8))
             if confeti { p[i].rot += V3(5, 7, 3) * dt; p[i].vit.x *= 1 - dt * 1.5; p[i].vit.z *= 1 - dt * 1.5; p[i].vit.y = max(p[i].vit.y, -2.2) }
             g.oase[i] = Loc(p[i].poz, confeti ? Q4(euler: p[i].rot) : .unu, V3(repeating: s))
         }
