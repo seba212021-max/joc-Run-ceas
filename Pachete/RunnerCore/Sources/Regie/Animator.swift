@@ -18,18 +18,20 @@ struct Stil: Sendable {
     var urechi: Float = 1
     var alunecare = Alunecare.peSpate
     var saritura = Salt.strans
+    /// Gestul pe care îl face din când în când în meniu (vezi `Animator.gest`).
+    var gest = -1
 
     static let personaje: [Stil] = [
-        Stil(),
-        Stil(pas: 0.8, salt: 0.13, leganat: 0.09, aplecat: 0.10, brate: 0.35, bratLateral: 0.75, lungimePas: 0.85, urechi: 1.5, alunecare: .peBurta, saritura: .aripi),
-        Stil(pas: 0.95, salt: 0.07, leganat: 0.12, aplecat: 0.08, brate: 0.8, bratLateral: 0.35, coada: 1.3, alunecare: .ghemuit, saritura: .strans),
-        Stil(pas: 1.05, salt: 0.06, leganat: 0.03, aplecat: 0.26, brate: 1.1, lungimePas: 0.72, alunecare: .ghem, saritura: .rasucire),
-        Stil(pas: 0.85, salt: 0.05, leganat: 0.10, aplecat: 0.22, brate: 0.9, bratLateral: 0.25, lungimePas: 0.8, alunecare: .ghem, saritura: .strans),
-        Stil(pas: 0.6, salt: 0.12, leganat: 0.20, aplecat: 0.05, brate: 0.5, bratLateral: 0.55, lungimePas: 0.7, alunecare: .peBurta, saritura: .strans),
-        Stil(pas: 1.15, salt: 0.05, leganat: 0.06, aplecat: 0.42, brate: 1.2, lungimePas: 1.1, coada: 1.9, alunecare: .peBurta, saritura: .rasucire),
-        Stil(pas: 0.8, salt: 0.07, leganat: 0.13, aplecat: 0.12, brate: 0.7, bratLateral: 0.2, lungimePas: 0.85, urechi: 1.8, alunecare: .peSpate, saritura: .strans),
-        Stil(pas: 0.95, salt: 0.09, leganat: 0.14, aplecat: 0.06, brate: 0.25, bratLateral: 0.95, lungimePas: 0.9, alunecare: .peBurta, saritura: .aripi),
-        Stil(pas: 1.0, salt: 0.17, leganat: 0.05, aplecat: 0.14, brate: 0.7, bratLateral: 0.3, lungimePas: 1.35, coada: 1.3, urechi: 1.6, alunecare: .peSpate, saritura: .plutire),
+        Stil(gest: 0),
+        Stil(pas: 0.8, salt: 0.13, leganat: 0.09, aplecat: 0.10, brate: 0.35, bratLateral: 0.75, lungimePas: 0.85, urechi: 1.5, alunecare: .peBurta, saritura: .aripi, gest: 1),
+        Stil(pas: 0.95, salt: 0.07, leganat: 0.12, aplecat: 0.08, brate: 0.8, bratLateral: 0.35, coada: 1.3, alunecare: .ghemuit, saritura: .strans, gest: 2),
+        Stil(pas: 1.05, salt: 0.06, leganat: 0.03, aplecat: 0.26, brate: 1.1, lungimePas: 0.72, alunecare: .ghem, saritura: .rasucire, gest: 3),
+        Stil(pas: 0.85, salt: 0.05, leganat: 0.10, aplecat: 0.22, brate: 0.9, bratLateral: 0.25, lungimePas: 0.8, alunecare: .ghem, saritura: .strans, gest: 4),
+        Stil(pas: 0.6, salt: 0.12, leganat: 0.20, aplecat: 0.05, brate: 0.5, bratLateral: 0.55, lungimePas: 0.7, alunecare: .peBurta, saritura: .strans, gest: 5),
+        Stil(pas: 1.15, salt: 0.05, leganat: 0.06, aplecat: 0.42, brate: 1.2, lungimePas: 1.1, coada: 1.9, alunecare: .peBurta, saritura: .rasucire, gest: 6),
+        Stil(pas: 0.8, salt: 0.07, leganat: 0.13, aplecat: 0.12, brate: 0.7, bratLateral: 0.2, lungimePas: 0.85, urechi: 1.8, alunecare: .peSpate, saritura: .strans, gest: 7),
+        Stil(pas: 0.95, salt: 0.09, leganat: 0.14, aplecat: 0.06, brate: 0.25, bratLateral: 0.95, lungimePas: 0.9, alunecare: .peBurta, saritura: .aripi, gest: 8),
+        Stil(pas: 1.0, salt: 0.17, leganat: 0.05, aplecat: 0.14, brate: 0.7, bratLateral: 0.3, lungimePas: 1.35, coada: 1.3, urechi: 1.6, alunecare: .peSpate, saritura: .plutire, gest: 9),
     ]
     static let ciordila = Stil(pas: 1.0, salt: 0.16, leganat: 0.12, aplecat: 0.2, brate: 0.5, bratLateral: 0.7, lungimePas: 1.25)
 }
@@ -72,6 +74,10 @@ final class Animator {
         clipire -= dt; if clipire < 0 { clipire = 2.4 + 1.3 * sin(ceas * 7) }
 
         if s.acasa == 0 { alearga(&poza) } else { stai(&poza, bucuros: s.acasa == 2) }
+        if s.acasa == 1, stil.gest >= 0, Grafica.are(.gesturi) {
+            let c = ceas.truncatingRemainder(dividingBy: 6.5), e = limita((c - 1.4) / 0.45) * limita((5 - c) / 0.45)
+            if e > 0.01 { for i in 0..<18 { alta[i] = poza[i] }; gest(&alta); amesteca(e) }
+        }
         if aer > 0.01 { sare(&alta, vy: s.vy); amesteca(aer) }
         if aluneca > 0.01 { aluneca(&alta); amesteca(aluneca) }
         if zbor > 0.01 { zboara(&alta, s.parasuta); amesteca(zbor) }
@@ -104,6 +110,24 @@ final class Animator {
         }
         for i in 0..<3 { p[12 + i] = V3(0.03 * r, 0.24 * stil.coada * sin(t * (bucuros ? 7 : 1.8) - Float(i) * 0.8), 0) }
         p[15] = .zero
+    }
+
+    /// Câte un gest pentru fiecare personaj: numai rotații de oase, peste poza de stat.
+    private func gest(_ p: inout Poza) {
+        let t = ceas
+        switch stil.gest {
+        case 0: p[6] = V3(0.2, 0, 2.45 + 0.32 * sin(t * 9)); p[7] = V3(0.25, 0, 0); p[1] = V3(0, 0, 0.16)      // Zori face cu mâna
+        case 1: let b = abs(sin(t * 5.2)); p[1] = V3(-0.32 * b, 0.15, 0); p[0] = V3(-0.06 * b, 0.22 * sin(t * 2.6), 0); p[6] = V3(1.7, 0, 0.9); p[7] = V3(1.5 + 0.2 * b, 0, 0); p[4] = V3(1.1 + 0.35 * sin(t * 5.2), 0, -0.4)      // Pixi mixează, cu mâna la cască
+        case 2: let q = sin(t * 2.4); p[0] = V3(-0.18, 0.75, 0.16 * q); p[1] = V3(0.1, -0.6, -0.12 * q); p[4] = V3(0.2, 0, -1.45 - 0.2 * q); p[6] = V3(0.2, 0, 1.45 - 0.2 * q); p[8] = V3(0.25, 0, -0.3); p[10] = V3(0.25, 0, 0.3); p[9] = V3(-0.35, 0, 0); p[11] = V3(-0.35, 0, 0)      // Coral își ține echilibrul pe placă
+        case 3: let q = sin(t * 1.5); p[6] = V3(2.0, 0, 0.75); p[7] = V3(1.7, 0, 0); p[0] = V3(-0.12, 0.45 * q, 0); p[1] = V3(0.05, 0.4 * q, 0)      // Ghindă cercetează zarea
+        case 4: let q = 0.5 + 0.5 * sin(t * 3); p[4] = V3(0.3, 0, -1.5); p[6] = V3(0.3, 0, 1.5); p[5] = V3(1.5 + 0.5 * q, 0, 0); p[7] = V3(1.5 + 0.5 * q, 0, 0); p[0] = V3(0.12 * q, 0, 0); p[1] = V3(0.1, 0.35 * sin(t * 1.5), 0)      // Rocco își arată mușchii
+        case 5: let q = sin(t * 4.2); p[0] = V3(0, 0, 0.2 * q); p[1] = V3(0, 0, -0.22 * q); p[4] = V3(0.2, 0, -0.9 - 0.5 * q); p[6] = V3(0.2, 0, 0.9 - 0.5 * q)      // Fulg se leagănă
+        case 6: let q = max(0, sin(t * 6)); p[6] = V3(0.9 + 1.5 * q, 0, 0.2); p[7] = V3(0.7 + 0.4 * q, 0, 0); p[4] = V3(1.0, 0, 0.1); p[5] = V3(0.5, 0, 0); p[0] = V3(-0.22 + 0.16 * q, 0, 0); p[1] = V3(0.1, 0, 0)      // Jar bate fierul
+        case 7: p[0] = V3(-0.62, 0.3 * sin(t * 1.6), 0); p[1] = V3(0.15 + 0.12 * sin(t * 5), 0.25 * sin(t * 1.6), 0); p[4] = V3(0.7, 0, -0.35); p[6] = V3(1.3, 0, 0.2); p[7] = V3(0.6, 0, 0); p[8] = V3(0.6, 0, -0.1); p[10] = V3(0.6, 0, 0.1)      // Kiko studiază pământul
+        case 8: let q = sin(t * 7); p[4] = V3(0.1, 0, -1.5 - 0.5 * q); p[6] = V3(0.1, 0, 1.5 + 0.5 * q); p[0] = V3(0.1, 0, 0); p[1] = V3(0.12, 0.2 * sin(t * 1.4), 0)      // Brisa își încălzește aripile
+        case 9: let q = sin(t * 1.3); p[0] = V3(0.1 * q, 0, 0.12 * sin(t * 0.9)); p[1] = V3(0.12, 0.2 * q, 0); p[4] = V3(0.5 + 0.3 * q, 0, -1.15); p[6] = V3(0.5 - 0.3 * q, 0, 1.15); p[8] = V3(0.35 * q, 0, -0.15); p[10] = V3(-0.35 * q, 0, 0.15); p[9] = V3(-0.3, 0, 0); p[11] = V3(-0.3, 0, 0)      // Nova plutește ca în spațiu
+        default: break
+        }
     }
 
     private func sare(_ p: inout Poza, vy: Float) {

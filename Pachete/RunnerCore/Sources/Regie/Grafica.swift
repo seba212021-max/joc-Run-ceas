@@ -19,7 +19,7 @@ public struct Grafica: OptionSet, Sendable, Hashable {
     public static let diorame = Grafica(rawValue: 128)
     /// Fiecare personaj are gestul lui când stă.
     public static let gesturi = Grafica(rawValue: 256)
-    public static let toate: Grafica = [.pictograme, .praf, .contur, .monede, .paleta, .podium]
+    public static let toate: Grafica = [.pictograme, .praf, .contur, .monede, .paleta, .podium, .gesturi]
     public static let nume: [(Grafica, String)] = [(.pictograme, "pictograme"), (.praf, "praf"), (.contur, "contur"), (.monede, "monede"),
         (.paleta, "paleta"), (.podium, "podium"), (.cufar, "cufar"), (.diorame, "diorame"), (.gesturi, "gesturi")]
     /// Ce este pornit acum. Se schimbă numai între două scene, de pe firul principal.
