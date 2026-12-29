@@ -10,7 +10,7 @@ def copac(cul="#4FBF3A", trunchi="#8A5A33", h=4.2, r=1.35, forme=3, sam=1):
     if not aproape(): forme = 1; r *= 1.2
     for i in range(forme):
         a = i * 2.2 + sam
-        m.sfera((.55 * r * math.cos(a) * (forme > 1), h * .72 + (i % 2) * .5, .55 * r * math.sin(a) * (forme > 1)), r * z.uniform(.85, 1.1), cul, n=9, m=6, grad=intuneca(hexa(cul), .55), luciu=.15)
+        m.sfera((.55 * r * math.cos(a) * (forme > 1), h * .72 + (i % 2) * .5, .55 * r * math.sin(a) * (forme > 1)), r * z.uniform(.85, 1.1), cul, n=8, m=5, grad=intuneca(hexa(cul), .55), luciu=.15)
     return m
 
 
@@ -118,10 +118,10 @@ def piatra(r=.6, c="#8D93A6", sam=1, turtit=.75):
 
 
 def brad(c="#2F9A58", h=4.5, r=1.35, zapada=None, trunchi="#7A4E2C"):
-    m = Model(""); m.cil((0, h * .1, 0), .17, h * .22, trunchi, n=6); k = 3 if aproape() else 2
+    m = Model(""); m.cil((0, h * .1, 0), .17, h * .22, trunchi, n=5, capace=False); k = 3 if aproape() else 2
     for i in range(k):
         f = i / k; rr = r * (1 - f * .62); y = h * (.2 + f * .62); hh = h * .42
-        m.strung((0, y, 0), [(rr * .25, 0), (rr, -.05), (rr * .5, hh * .5), (.02, hh)], c, n=9, grad=intuneca(hexa(c), .55), luciu=.1)
+        m.strung((0, y, 0), [(rr * .25, 0), (rr, -.05), (rr * .5, hh * .5), (.001, hh)] if aproape() else [(rr, -.05), (.001, hh)], c, n=8, capace=aproape() and i == 0, grad=intuneca(hexa(c), .55), luciu=.1)
         if zapada: m.strung((0, y, 0), [(rr * .74, hh * .24), (rr * .51, hh * .5), (.02, hh * 1.03)], zapada, n=9, capace=False)
     return m
 
@@ -133,7 +133,7 @@ def palmier(h=5, c="#3FB54A", trunchi="#B98549", sam=1):
     for i in range(nf):
         a = 2 * math.pi * i / nf + sam; ca, sa = math.cos(a), math.sin(a); l = 2.0
         pt = [(0, .05), (.5, .35), (1.1, .25), (1.7, -.25), (2.05, -.85)]
-        m.tub([(x + ca * q, y + w, sa * q) for q, w in pt], [.1, .3, .33, .22, .03], c, n=4, grad=intuneca(hexa(c), .6))
+        m.tub([(x + ca * q, y + w, sa * q) for q, w in pt], [.1, .3, .34, .22, .03], c, n=3, grad=intuneca(hexa(c), .6))
     if aproape():
         for i in range(3): m.sfera((x + .2 * math.cos(i * 2.1), y - .15, .2 * math.sin(i * 2.1)), .15, "#7A4B2A", n=6, m=4)
     return m

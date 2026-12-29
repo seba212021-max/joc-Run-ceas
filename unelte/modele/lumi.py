@@ -2,7 +2,7 @@
 import importlib
 
 OBSTACOLE = dict(raze=32, distanta=1.4, tarie=.7)
-ROTITE = {"plin_3", "jos_1"}      # se rostogolesc, deci se văd din toate părțile
+ROTITE = {"plin_3", "jos_1", "plin_4"}      # se rostogolesc, deci se văd din toate părțile
 
 
 def lista():

@@ -10,7 +10,7 @@ AUR, AUR2 = "#FFC61A", "#FF4FD0"
 def _moneda(m, i, c, det):
     a, b = hexa(c), intuneca(hexa(c), .74)
     if not det: m.strung((0, 0, 0), [(.35, -.05), (.35, .05)], a, n=7, rot=(90, 0, 0), os=i, luciu=1, unghi=40); return
-    m.strung((0, 0, 0), [(.2, -.03), (.23, -.055), (.35, -.045), (.35, .045), (.23, .055), (.2, .03)], a, n=10, rot=(90, 0, 0), os=i, luciu=1, unghi=60, grad=lambda p, q: b if math.hypot(p.x, p.y) < .215 else a)
+    m.strung((0, 0, 0), [(.2, -.03), (.23, -.055), (.35, -.045), (.35, .045), (.23, .055), (.2, .03)], a, n=9, rot=(90, 0, 0), os=i, luciu=1, unghi=60, grad=lambda p, q: b if math.hypot(p.x, p.y) < .215 else a)
 
 
 def aur(culoare):
@@ -67,11 +67,11 @@ def casca(purtata=False):
     m = Model("")
     if purtata:
         m.sfera((0, 0, 0), 1, "#2F9BFF", n=14, m=5, taie=-.05, luciu=1, scara=(1, .95, 1))
-        m.tor((0, -.02, 0), .985, .075, "#FFFFFF", n=16, m=5, luciu=.8)
+        m.tor((0, -.02, 0), .985, .075, "#FFFFFF", n=12, m=3, luciu=.8)
         m.sfera((0, .28, 0), 1, "#FFFFFF", n=12, m=4, scara=(.2, .72, 1.03), taie=0, luciu=.8)
         return m
     m.sfera((0, -.12, 0), .36, "#2F9BFF", n=14, m=6, taie=-.05, luciu=1)
-    m.tor((0, -.13, 0), .36, .04, "#FFFFFF", n=16, m=5, luciu=.8)
+    m.tor((0, -.13, 0), .36, .04, "#FFFFFF", n=12, m=3, luciu=.8)
     m.sfera((0, .0, 0), .36, "#FFFFFF", n=10, m=4, scara=(.22, .75, 1.04), taie=0, luciu=.8)
     inel_putere(m, "#8FD0FF"); return m
 
@@ -119,22 +119,22 @@ def diamant():
 def portal():
     """Inelul curcubeu care duce în zona bonus."""
     m = Model("", [(0, 0, 0), (0, 1.55, 0)])
-    for i, c in enumerate(["#FF4F7B", "#FFB02E", "#FFF05A", "#4FE38A", "#49A8FF", "#A86BFF"]): m.tor((0, 1.55, 0), 1.42 - i * .115, .075, c, n=20, m=4, rot=(90, 0, 0), lumina=.75, os=0)
+    for i, c in enumerate(["#FF4F7B", "#FFB02E", "#FFF05A", "#4FE38A", "#49A8FF", "#A86BFF"]): m.tor((0, 1.55, 0), 1.42 - i * .115, .078, c, n=18, m=3, rot=(90, 0, 0), lumina=.75, os=0)
     for i in range(8):
-        a = i * math.pi / 4; m.sfera((1.5 * math.cos(a), 1.55 + 1.5 * math.sin(a), 0), .13, "#FFFFFF", n=6, lumina=1, os=1)
+        a = i * math.pi / 4; m.sfera((1.5 * math.cos(a), 1.55 + 1.5 * math.sin(a), 0), .13, "#FFFFFF", n=5, m=3, lumina=1, os=1)
     m.cutie((0, .1, 0), (1.5, .2, .8), "#F7F1FF", r=.08); return m
 
 
 def bomba(c, albastra=False):
     m = Model("")
-    m.sfera((0, .0, 0), .52, c, n=14, m=8, luciu=1)
+    m.sfera((0, .0, 0), .52, c, n=12, m=6, luciu=1)
     m.cil((0, .52, 0), .17, .16, "#D7DAE6", n=10, luciu=.8)
     m.tub([(0, .58, 0), (.03, .72, 0), (.12, .82, 0)], .035, "#C9A36B", n=5)
-    m.sfera((.14, .86, 0), .1, "#FFE45A", n=6, lumina=1)
+    m.sfera((.14, .86, 0), .1, "#FFE45A", n=5, m=3, lumina=1)
     if albastra:      # săgeata „lovește-mă”
         for z in (-.5,): _glif(m, [((0, -.18), (0, .2)), ((-.16, .05), (0, .2)), ((.16, .05), (0, .2))], .05, "#FFFFFF", z, lumina=1)
     else:
-        m.tor((0, 0, 0), .5, .06, "#2B2433", n=16, m=5, rot=(90, 0, 0)); m.sfera((0, 0, -.47), .14, "#FFFFFF", n=8, lumina=1)
+        m.tor((0, 0, 0), .5, .06, "#2B2433", n=12, m=3, rot=(90, 0, 0)); m.sfera((0, 0, -.47), .14, "#FFFFFF", n=7, m=4, lumina=1)
     return m
 
 
@@ -148,7 +148,7 @@ def sef_jos():
 
 def sef_inalt():
     """Unda înaltă a șefului: aluneci."""
-    m = Model(""); m.capsula((-.95, 1.75, .3), (.95, 1.75, .3), .46, .46, ALBASTRU, n=9, lumina=.45); semn_jos(m, 1.75, -.2)
+    m = Model(""); m.capsula((-.95, 1.75, .3), (.95, 1.75, .3), .46, .46, ALBASTRU, n=8, lumina=.45); semn_jos(m, 1.75, -.2)
     for i in range(5): m.strung((-.76 + i * .38, 1.36, .3), [(.0, -.3), (.13, 0)], "#BFE8FF", n=6, lumina=.6)
     return m
 
@@ -165,7 +165,7 @@ def sef_plin():
 def tinta():
     """Marcajul de pe bandă dinaintea unei bombe."""
     m = Model("")
-    for r in (.45, .82): m.strung((0, .02, 0), [(r + .14, 0), (r, .002)], ROSU, n=20, capace=False, lumina=1)
+    for r in (.45, .82): m.strung((0, .02, 0), [(r + .14, 0), (r, .002)], ROSU, n=16, capace=False, lumina=1)
     for a in range(4): m.cutie((.95 * math.cos(a * math.pi / 2), .025, .95 * math.sin(a * math.pi / 2)), (.12 if a % 2 else .42, .02, .42 if a % 2 else .12), ROSU, r=0, lumina=1)
     m.cil((0, .02, 0), .14, .01, ROSU, n=10, lumina=1); return m
 
@@ -287,9 +287,9 @@ def semn_x(m, y, z, r=.34):
 def arc_punct():
     """Poarta de la fiecare 500 m."""
     m = Model("")
-    simetric(lambda s, q: (m.cil((s * 3.9, 2.4, 0), .2, 4.8, "#FFFFFF", n=9, luciu=.6), m.cil((s * 3.9, .25, 0), .42, .5, "#FF7A1A", n=10), m.sfera((s * 3.9, 4.95, 0), .32, "#FFD21F", n=9, luciu=1)))
+    simetric(lambda s, q: (m.cil((s * 3.9, 2.4, 0), .2, 4.8, "#FFFFFF", n=9, luciu=.6), m.cil((s * 3.9, .25, 0), .42, .5, "#FF7A1A", n=8), m.sfera((s * 3.9, 4.95, 0), .32, "#FFD21F", n=9, luciu=1)))
     m.cutie((0, 4.35, 0), (7.6, .95, .22), "#FF7A1A", r=.08, luciu=.5)
-    for i in range(14): m.cutie((-3.36 + i * .517, 4.35 + (.2 if i % 2 else -.2), -.13), (.517, .4, .04), "#FFFFFF", r=0); m.cutie((-3.36 + i * .517, 4.35 - (.2 if i % 2 else -.2), -.13), (.517, .4, .04), "#2B2433", r=0)
+    for i in range(14): m.panou((-3.36 + i * .517, 4.35 + (.2 if i % 2 else -.2), -.13), .517, .4, "#FFFFFF"); m.panou((-3.36 + i * .517, 4.35 - (.2 if i % 2 else -.2), -.13), .517, .4, "#2B2433")
     return m
 
 
@@ -322,7 +322,7 @@ def cer(sus, mijloc, orizont, jos=None, siluete=None, nori=None, soare=None, ste
         m.sfera(p, r.uniform(.35, .8), "#FFFFFF", n=4, m=2, lumina=1)
     if soare:
         c, a, h, raza = soare; p = lambda d: (d * math.sin(math.radians(a)), d * math.sin(math.radians(h)), d * math.cos(math.radians(a)))
-        m.sfera(p(188), raza, c, n=18, lumina=1); m.sfera(p(192), raza * 1.35, amesteca(hexa(c), k, .55), n=18, lumina=1)
+        m.sfera(p(192), raza * 1.35, amesteca(hexa(c), k, .55), n=18, lumina=1); m.sfera(p(188), raza, c, n=18, lumina=1)
     for (a, h, l) in nori or []:
         for j in range(5):
             x = a + (j - 2) * l * .42; d = 178

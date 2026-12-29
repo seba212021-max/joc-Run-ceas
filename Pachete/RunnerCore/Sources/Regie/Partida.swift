@@ -10,6 +10,8 @@ public final class Partida: Spectacol {
     public private(set) var semnale = ContiguousArray<Eveniment>()
     public var bot: Bot?
     /// 0 = Echilibrat, 1 = Înalt, 2 = Ultra.
+    /// Cadru foarte aglomerat: decorul din față trece la varianta simplă până se eliberează, ca să nu depășim bugetul de triunghiuri.
+    private var incarcat = false
     public var calitate = 2 { didSet { praf.densitate = [0.4, 0.75, 1][calitate] } }
     public private(set) var triunghiuri = 0
     /// Câte instanțe nu au mai avut loc; testele cer să fie mereu 0.
@@ -143,7 +145,7 @@ public final class Partida: Spectacol {
         numere[i] += 1; cadru.pune(i, l); triunghiuri += catalog.intrari[i].model.triunghiuri
     }
     /// Alege varianta simplă dincolo de o distanță care depinde de treapta de calitate.
-    private func pune(_ i: Int, _ l: Loc, departe d: Double) { pune(i >= 0 && d > [10, 16, 22][calitate] ? simplu[i] : i, l) }
+    private func pune(_ i: Int, _ l: Loc, departe d: Double) { pune(i >= 0 && d > (incarcat ? 9 : [10, 16, 22][calitate]) ? simplu[i] : i, l) }
     private func umbra(_ x: Float, _ z: Float, _ rx: Float, _ rz: Float, _ y: Float = 0, sol: Float = 0) {
         guard umbra < 24 else { return }
         let k = max(0.35, 1 - (y - sol) * 0.14)
@@ -156,6 +158,7 @@ public final class Partida: Spectacol {
         let v = Float(c.faza == .alearga ? c.viteza : 0)
         let inainte = dt > 0 ? v * dt : 0
         timp += dt; if c.faza != .alearga { timpLovit += dt }
+        incarcat = triunghiuri > (incarcat ? 16_000 : 17_800)
         triunghiuri = 0; umbra = 0
         for i in numere.indices { numere[i] = 0 }
         cadru.instante.removeAll(keepingCapacity: true)
@@ -166,17 +169,6 @@ public final class Partida: Spectacol {
         cadru.atmosfera = atm
         fulger = max(0, fulger - dt * 2.2); cadru.fulger = fulger
 
-        // --- drumul și decorul
-        // camera nu vede nimic la mai mult de 2 m în spatele jucătorului
-        let i0 = Int(((s - 2) / 20).rounded(.down))
-        for i in i0..<(i0 + 6) {
-            let z = Double(i) * 20 - s, h = Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 7 & 0xFFFF)
-            let aproape = z < (c.hot.activ || c.sef.activ ? 3 : [2, 8, 14][calitate])
-            if c.inBonus { pune(aproape ? m.bonus[h % 3] : m.bonusD[h % 3], Loc(V3(0, 0, -Float(z)))) } else {
-                let v = h % 3 + (Int((Double(i) * 20 / Reglaje.punctControl).rounded(.down)) & 1) * 3
-                pune(aproape ? m.drum[v] : m.drumD[v], Loc(V3(0, 0, -Float(z))))
-            }
-        }
         if !c.inBonus {
             let p = (s / Reglaje.punctControl).rounded(.up) * Reglaje.punctControl
             for q in [p, p - Reglaje.punctControl] where q > 0 && q - s < 80 && q - s > -6 { pune(m.punct, Loc(V3(0, 0, -Float(q - s)))) }
@@ -226,6 +218,17 @@ public final class Partida: Spectacol {
         for i in umbra..<24 where cadru.grupuri[G.umbre.rawValue].oase[i].poz.y > -100 { cadru.grupuri[G.umbre.rawValue].oase[i] = .ascuns }
         cadru.grupuri[G.umbre.rawValue].vizibil = true
         for g in cadru.grupuri where g.vizibil { triunghiuri += catalog.intrari[g.model].model.triunghiuri }
+        // --- drumul și decorul, la urmă: bucata din față e detaliată doar dacă încape în buget
+        // camera nu vede nimic la mai mult de 2 m în spatele jucătorului
+        let i0 = Int(((s - 2) / 20).rounded(.down)), cer = c.inBonus ? m.cerBonus : m.cer, loc = 19_950 - (cer >= 0 ? catalog.intrari[cer].model.triunghiuri : 0)
+        for i in i0..<(i0 + 6) {
+            let z = Double(i) * 20 - s, h = Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 7 & 0xFFFF)
+            let aproape = z < (incarcat ? 0.5 : c.hot.activ || c.sef.activ ? 3 : [2, 8, 14][calitate])
+            let v = c.inBonus ? h % 3 : h % 3 + (Int((Double(i) * 20 / Reglaje.punctControl).rounded(.down)) & 1) * 3
+            let bun = c.inBonus ? m.bonus[v] : m.drum[v], slab = c.inBonus ? m.bonusD[v] : m.drumD[v]
+            let incape = bun >= 0 && triunghiuri + catalog.intrari[bun].model.triunghiuri + (i0 + 5 - i) * 1_100 <= loc
+            pune(aproape && incape ? bun : slab, Loc(V3(0, 0, -Float(z))))
+        }
 
         // --- camera
         func spre(_ q: inout Float, _ t: Float, _ k: Float) { q += (t - q) * min(1, dt * k) }
@@ -238,7 +241,7 @@ public final class Partida: Spectacol {
         cadru.tinta = V3(camX * 0.86 + x * 0.05 + tx, 1.05 + camY * 0.92 + 0.75 * camSef, -6.5)
         cadru.unghi = 57 + 7 * alerg + 3 * camZbor + 3 * camSef
         cadru.ruliu = -0.0022 * vxNeted
-        pune(c.inBonus ? m.cerBonus : m.cer, Loc(V3(cadru.ochi.x, cadru.ochi.y - 3, cadru.ochi.z)))
+        pune(cer, Loc(V3(cadru.ochi.x, cadru.ochi.y - 3, cadru.ochi.z)))
     }
 
     private func linii(_ v: Float, _ y: Float) {

@@ -38,6 +38,18 @@ jobs:
         working-directory: Pachete/RunnerCore
         env: { JOC_MODELE: "${{ github.workspace }}/Joc/Resurse/Modele" }
 
+  buget:
+    needs: modele
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: resurse, path: Joc/Resurse }
+      - name: Cel mult 20.000 de triunghiuri și 50 de desene, în toate lumile și treptele
+        working-directory: Pachete/RunnerCore
+        run: swift build -c release --product unealta && .build/release/unealta buget ../../Joc/Resurse/Modele 900
+
   trasee:
     runs-on: ubuntu-latest
     container: swift:6.2-noble
@@ -86,7 +98,7 @@ jobs:
 
   # Capturile și build-ul curent stau într-un pre-release care se rescrie; versiunile adevărate se publică doar cu [lansare] în mesajul commitului.
   publicare:
-    needs: [apple, logica, trasee]
+    needs: [apple, logica, trasee, buget]
     if: ${{ !cancelled() && needs.apple.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -101,6 +113,6 @@ jobs:
           gh release delete lucru --cleanup-tag -y 2>/dev/null || true
           find rezultate -size 0 -delete
           gh release create lucru pachet/* rezultate/* --target "$GITHUB_SHA" --prerelease --latest=false --title "În lucru" --notes "Build-ul și capturile ultimei rulări. Nu este o versiune terminată."
-      - if: ${{ contains(github.event.head_commit.message, '[lansare]') && needs.apple.result == 'success' && needs.logica.result == 'success' && needs.trasee.result == 'success' }}
+      - if: ${{ contains(github.event.head_commit.message, '[lansare]') && needs.apple.result == 'success' && needs.logica.result == 'success' && needs.trasee.result == 'success' && needs.buget.result == 'success' }}
         run: |
           gh release create "zori-$GITHUB_RUN_NUMBER" pachet/* rezultate/*.png rezultate/*.json --target "$GITHUB_SHA" --latest --title "Zori – build $GITHUB_RUN_NUMBER" --notes "$(printf '%s\n\nBuild nesemnat (iPhone + Apple Watch). 60 fps: neverificat pe ceas. Pașii de instalare sunt în README.' "$(printf %s "$MESAJ" | head -1 | sed 's/\[lansare\]//')")"
