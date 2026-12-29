@@ -10,7 +10,7 @@ Răspunsurile către utilizator sunt în română, scurte, bune de citit pe tele
 - `unelte/alocari.sh <modele>` – 0 alocări pe cadru în cursă (după `build -c release`).
 - `unelte/previz/` – desenează cadrele în Chromium cu aceleași formule ca pe ceas; te uiți la imagini înainte de CI.
 - Pictogramele și imaginile lumilor din `Assets.xcassets` se refac cu `node unelte/previz/pictograme.mjs <modele> Joc/Ceas/Assets.xcassets` și `diorame.mjs` (cadrele `f0` din `unealta vitrina`).
-- `Regie/Grafica.swift` = comutatoarele îmbunătățirilor grafice; `[masoara]` în mesajul commitului rulează comparațiile din `unelte/masurare.txt`.
+- `Regie/Grafica.swift` = comutatoarele îmbunătățirilor grafice; `[masoara]` în mesajul commitului rulează comparațiile din `unelte/masurare.txt`, `doua-minute.txt`, `meniuri.txt` și `durata.txt`; `[masoara meniuri]` sau `[masoara doua-minute]` numai una. Prima rundă de după pornirea Mac-ului are aproape mereu cadre pierdute, la orice variantă: compară perechi, nu cifre singure.
 - Aplicația se compilează doar pe macOS, deci în CI (`.github/workflows/joc.yml`). Capturile și build-ul ultimei rulări ajung în pre-release-ul `lucru`. `[lansare]` în mesajul commitului publică o versiune adevărată.
 
 ## Arhitectura
