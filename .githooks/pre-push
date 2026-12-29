@@ -1,0 +1,3 @@
+#!/bin/bash
+# Rulează înainte de orice push. Se pornește o dată cu: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/unelte/verifica-secrete.sh"

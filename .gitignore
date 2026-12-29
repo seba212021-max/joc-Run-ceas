@@ -1,0 +1,27 @@
+# Construcție
+.build/
+build/
+DerivedData/
+xcuserdata/
+.swiftpm/
+.DS_Store
+*.ipa
+*.blend1
+__pycache__/
+
+# Secrete și date de semnare: rămân doar pe PC
+*.p12
+*.pfx
+*.cer
+*.certSigningRequest
+*.key
+*.pem
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.mobiledevicepairing
+*.mobiledevicepair
+*pairing*.plist
+.env
+.env.*
+Setari/

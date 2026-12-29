@@ -1,0 +1,179 @@
+name: Verificare
+on:
+  push:
+    branches: [verificare]
+    paths-ignore: ['dovezi/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificare
+  cancel-in-progress: true
+jobs:
+  secrete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: unelte/verifica-secrete.sh --proba && unelte/verifica-secrete.sh
+
+  logica-linux:
+    needs: secrete
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: Pachete/ProbaKit
+
+  modele:
+    needs: secrete
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -q bpy==5.3.1 && python unelte/model_proba.py modele
+      - uses: actions/upload-artifact@v4
+        with: { name: modele, path: modele }
+
+  apple:
+    needs: [secrete, modele]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: modele, path: modele }
+      - name: Versiuni
+        run: |
+          mkdir -p rezultate
+          { sw_vers; xcodebuild -version; xcodebuild -showsdks | grep -i watch; xcrun simctl list runtimes | grep -i watch; ls -d /Applications/Xcode*.app; sysctl -n hw.model hw.ncpu; } | tee rezultate/versiuni.txt
+      - name: swift test pe macOS
+        run: swift test
+        working-directory: Pachete/ProbaKit
+      - name: Modelul din Blender ajunge în SceneKit
+        run: swift unelte/converteste.swift modele/ciuperca.usdc modele/ciuperca.scn && ls -l modele
+      - name: Build pentru simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Proba/Proba.xcodeproj -scheme ProbaCeas -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | tee sim.log | grep -E 'error:|\*\*' || { tail -60 sim.log; exit 1; }
+          grep -E 'warning:.*(deprecat|SceneKit)' sim.log | sort -u | head -5 || true
+      - name: Build pentru dispozitiv, nesemnat, și IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project Proba/Proba.xcodeproj -scheme Proba -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/dev CODE_SIGNING_ALLOWED=NO build 2>&1 | tee dev.log | grep -E 'error:|\*\*' || { tail -60 dev.log; exit 1; }
+          mkdir -p build/ipa/Payload && cp -R build/dev/Build/Products/Release-iphoneos/Proba.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../../JocCeas.ipa Payload)
+          A=build/ipa/Payload/Proba.app; W=$A/Watch/ProbaCeas.app
+          {
+            unzip -l JocCeas.ipa
+            for f in $A/Proba $W/ProbaCeas; do test -f $f; file $f | sed 's/^.*Payload/Payload/'; done
+            for p in $A $W; do for k in CFBundleIdentifier WKCompanionAppBundleIdentifier WKApplication MinimumOSVersion DTSDKName; do echo "$k = $(plutil -extract $k raw $p/Info.plist 2>/dev/null || echo -)"; done; done
+            codesign -dv $W 2>&1 | grep -v Executable || true
+          } | tee rezultate/ipa.txt
+          ! unzip -l JocCeas.ipa | grep -i mobileprovision
+      - name: Series 10, 46 mm, în simulator
+        timeout-minutes: 20
+        run: unelte/simulator.sh build/sim/Build/Products/Release-watchsimulator/ProbaCeas.app rezultate
+      - name: Pachetul pentru PC
+        run: |
+          mkdir pachet && mv JocCeas.ipa pachet/ && git archive --format=zip -o pachet/Proiect.zip HEAD
+          (cd pachet && shasum -a 256 JocCeas.ipa Proiect.zip | tee SHA256SUMS.txt); ls -l pachet
+      - uses: actions/upload-artifact@v4
+        with: { name: pachet, path: pachet }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rezultate, path: rezultate }
+
+  publicare:
+    needs: [logica-linux, apple]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pachet, path: pachet }
+      - uses: actions/download-artifact@v4
+        with: { name: rezultate, path: rezultate }
+      - run: |
+          (cd pachet && sha256sum -c SHA256SUMS.txt)
+          gh release create "proba-$GITHUB_RUN_NUMBER" pachet/* rezultate/* --target "$GITHUB_SHA" --latest --title "Build de probă $GITHUB_RUN_NUMBER" \
+            --notes "Aplicație de probă, nesemnată (iPhone + Apple Watch). Nu este jocul. Pașii: https://github.com/$GITHUB_REPOSITORY/blob/verificare/README.md" \
+            || gh release upload "proba-$GITHUB_RUN_NUMBER" pachet/* rezultate/* --clobber
+
+  windows:
+    needs: publicare
+    runs-on: windows-latest
+    env: { JOC_TEST: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comanda copiată din README, în Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString(); (Get-CimInstance Win32_OperatingSystem).Caption
+          $c = Get-Content README.md | Where-Object { $_ -match '^irm .*descarca\.ps1 \| iex$' } | Select-Object -First 1
+          if (-not $c) { throw 'Comanda lipseste din README' }
+          Write-Host "> $c"; Invoke-Expression $c
+          $f = Join-Path ([Environment]::GetFolderPath('Desktop')) 'JocCeas'
+          Get-ChildItem -Force $f | Format-Table Name, Length
+          foreach ($x in 'JocCeas.ipa', 'Proiect\README.md', 'Proiect\Proba\Proba.xcodeproj\project.pbxproj', 'Setari') { if (-not (Test-Path "$f\$x")) { throw "Lipseste $x" } }
+          if (Test-Path "$f\.nou") { throw 'A ramas folderul temporar' }
+      - name: Folder ales, cu spații și diacritice, apoi actualizare (PowerShell 7)
+        shell: pwsh
+        run: |
+          $s = Get-Content -Raw descarca.ps1
+          $env:JOC_FOLDER = Join-Path $env:RUNNER_TEMP 'Jocul meu de ceas ăîș'
+          Invoke-Expression $s
+          Set-Content "$env:JOC_FOLDER\Setari\semnare.json" 'setarile mele'; Set-Content "$env:JOC_FOLDER\Proiect\vechi.txt" 'x'; Set-Content "$env:JOC_FOLDER\JocCeas.ipa" 'vechi'
+          Invoke-Expression $s
+          if ((Get-Content "$env:JOC_FOLDER\Setari\semnare.json") -ne 'setarile mele') { throw 'Setarile s-au pierdut' }
+          if (Test-Path "$env:JOC_FOLDER\Proiect\vechi.txt") { throw 'Au ramas fisiere vechi' }
+          if ((Get-Item "$env:JOC_FOLDER\JocCeas.ipa").Length -lt 10KB) { throw 'IPA-ul nu a fost actualizat' }
+      - name: Fără internet și cu un fișier stricat, versiunea bună rămâne
+        shell: powershell
+        run: |
+          $s = Get-Content -Raw descarca.ps1
+          $env:JOC_FOLDER = Join-Path $env:RUNNER_TEMP 'erori'; New-Item -ItemType Directory $env:JOC_FOLDER | Out-Null
+          Set-Content "$env:JOC_FOLDER\JocCeas.ipa" 'versiunea buna'
+          function Asteapta($sursa, $mesaj) {
+            $env:JOC_SURSA = $sursa; $e = ''
+            try { Invoke-Expression $s } catch { $e = $_.Exception.Message }
+            if ($e -notlike $mesaj) { throw "Mesaj neasteptat: '$e'" }
+            if ((Get-Content "$env:JOC_FOLDER\JocCeas.ipa") -ne 'versiunea buna') { throw 'A stricat versiunea buna' }
+          }
+          Asteapta 'https://github.com/${{ github.repository }}/releases/download/nu-exista' 'Nu am putut descarca*'
+          $d = Join-Path $env:RUNNER_TEMP 'stricat'; New-Item -ItemType Directory $d | Out-Null
+          Set-Content "$d\JocCeas.ipa" 'gresit'; Set-Content "$d\Proiect.zip" 'gresit'
+          Set-Content "$d\SHA256SUMS.txt" (('0' * 64) + '  JocCeas.ipa'), (('0' * 64) + '  Proiect.zip')
+          $p = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--directory', $d -PassThru -WindowStyle Hidden; Start-Sleep 4
+          try { Asteapta 'http://127.0.0.1:8765' 'Fisierul JocCeas.ipa este incomplet*' } finally { Stop-Process $p }
+
+  # Instrumentul de semnare e făcut de altcineva: rulează separat, fără cod sau drepturi din acest repository.
+  watchbridge:
+    runs-on: windows-latest
+    permissions: {}
+    steps:
+      - name: Descarcă, verifică sumele și pornește WatchBridge
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/AdminZachary/WatchBridge/releases/download/v0.1.10/watchbridge-windows.zip' -OutFile wb.zip
+          "zip SHA-256: $((Get-FileHash wb.zip).Hash)"
+          Expand-Archive wb.zip wb; Get-ChildItem -Recurse wb | Format-Table FullName, Length
+          $exe = (Get-ChildItem -Recurse wb -Filter WatchBridge.exe | Select-Object -First 1).FullName; $dir = Split-Path $exe
+          Get-Content "$dir\SHA256SUMS.txt", "$dir\BUILD.json"
+          $h = (Get-FileHash $exe).Hash
+          if (-not (Select-String -Path "$dir\SHA256SUMS.txt" -Pattern $h -Quiet)) { throw 'Suma nu se potriveste' }
+          "exe verificat: $h; semnatura: $((Get-AuthenticodeSignature $exe).Status)"
+          try { Start-MpScan -ScanType CustomScan -ScanPath $dir; "Defender: $(@(Get-MpThreatDetection).Count) detectii" } catch { "Defender indisponibil: $_" }
+          $p = Start-Process $exe -PassThru; Start-Sleep 25; $p.Refresh()
+          if ($p.HasExited) { throw "WatchBridge s-a inchis, cod $($p.ExitCode)" }
+          "Fereastra: '$($p.MainWindowTitle)'"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $img = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size); $img.Save("$pwd\watchbridge.png")
+          Stop-Process $p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: watchbridge, path: watchbridge.png, if-no-files-found: ignore }
