@@ -95,6 +95,7 @@ struct Pagina<C: View>: View {
                 continut
             }.padding(.horizontal, 9).padding(.bottom, 26)
         }
+        .defaultScrollAnchor(Captura.jos ? .bottom : .top)
         .ignoresSafeArea()
         .focusable().focused($focus).onAppear { focus = true }
         .background(LinearGradient(colors: [Cul.noapte, Color(red: 0.20, green: 0.10, blue: 0.40)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())

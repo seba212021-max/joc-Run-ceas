@@ -1,4 +1,5 @@
 import Foundation
+import Regie
 import RunnerCore
 
 /// Pornirea într-o stare anume, pentru capturile din simulator (`-captura 1 …`). Nu atinge salvarea adevărată.
@@ -9,6 +10,7 @@ enum Captura {
     static let samanta = intreg("samanta").map { UInt64($0) }, salt = activa && d.object(forKey: "salt") != nil ? d.double(forKey: "salt") : nil
     static let bot = activa && d.bool(forKey: "bot"), facilitate = intreg("facilitate"), parte = intreg("parte"), aa = intreg("aa")
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
+    static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
 
@@ -26,6 +28,23 @@ enum Captura {
         if tot { for f in Facilitate.toate { for i in f.parti.indices { p.cladiri[f.id][i] = 5 } }; p.prestigiu = 3; p.diamante = 640 }
         if n == nil, !tot, let f = Facilitate.din(p.lume).first { p.santiere[f.id][1] = Date().timeIntervalSince1970 + 95 }
     }
+    /// Aleargă fără desenare până apare ceva anume; cursa se oprește apoi pe loc, ca poza să fie aceeași de fiecare dată.
+    static func cauta(_ s: Partida) -> Bool {
+        guard let pana else { return false }
+        let c = s.cursa
+        func gasit() -> Bool {
+            switch pana {
+            case "sef": return c.sef.activ && c.sef.viata < 3
+            case "hot": return c.hot.activ && c.hot.decalaj < 9
+            case "avion": return c.puteri[Putere.avion.rawValue] > 0
+            default: return true
+            }
+        }
+        while !gasit(), c.faza == .alearga, c.timp < 600 { s.pas(1.0 / 60) }
+        var t = 0.0
+        while t < inca, c.faza == .alearga { s.pas(1.0 / 60); t += 1.0 / 60 }
+        return true
+    }
     @MainActor static func pregateste(_ j: Joc) {
         guard activa else { return }
         let e: [String: Ecran] = ["meniu": .meniu, "cladiri": .cladiri, "lumi": .lumi, "personaje": .personaje, "puteri": .puteri, "cufere": .cufere, "misiuni": .misiuni, "provocari": .provocari, "insigne": .insigne, "setari": .setari, "test": .test]
@@ -33,6 +52,7 @@ enum Captura {
         case "cursa": j.start(d.bool(forKey: "greu") ? .test : .normal)
         case "tutorial": j.start(.tutorial)
         case "perf": j.ruleazaTest(.automat)
+        case "perf120": j.ruleazaTest(.scurt)
         case let x?: if let q = e[x] { j.ecran = q }
         default: break
         }

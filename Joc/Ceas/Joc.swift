@@ -176,10 +176,11 @@ final class Joc {
             let c = Cursa(q), s = Partida(c, catalog: set.catalog, personaj: personaj, costum: costum)
             s.calitate = calitate; if bot { s.bot = .perfect(q.samanta) }
             if let sec = Captura.salt { while c.timp < sec, c.faza == .alearga { s.pas(1.0 / 60) } }
+            let sta = Captura.cauta(s)
             cursa = c
             afisaj.sfat = nil; afisaj.sageata = nil; afisaj.mesaj = nil; afisaj.sef = nil; afisaj.puteri = [0, 0, 0, 0, 0]; afisaj.aur = 0; afisaj.scor = 0; afisaj.metri = 0
             faza = .alearga
-            motor.cere { [self] m in ceas = 0; ultimSfat = -1; m.oprit = false; m.arata(s, set) }
+            motor.cere { [self] m in ceas = 0; ultimSfat = -1; m.oprit = sta; m.arata(s, set) }
             incarca = false      // la prima deschidere jocul intră direct în cursă, fără scena din meniu
             sunet.muzica("lume\(q.lume.rawValue)"); sunet.canta("start", 0.7); vibreaza(.start)
         }

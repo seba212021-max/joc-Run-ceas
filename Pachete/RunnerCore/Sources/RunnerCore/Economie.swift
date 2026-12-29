@@ -149,7 +149,7 @@ public struct Misiune: Codable, Equatable, Sendable {
     public var gata: Bool { progres >= tinta }
 
     public var text: String {
-        let c = intrOCursa ? " într-o cursă" : ""
+        let c = intrOCursa ? " într\u{2011}o cursă" : ""
         switch contor {
         case .metri: return "Aleargă \(tinta) m\(c)"
         case .aur: return "Strânge \(tinta) aur\(c)"

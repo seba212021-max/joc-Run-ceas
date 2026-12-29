@@ -63,7 +63,7 @@ jobs:
   apple:
     needs: [secrete, modele]
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -83,8 +83,11 @@ jobs:
           ! unzip -l JocCeas.ipa | grep -i mobileprovision
           JOC_TEST=1 JOC_ECHIPA=AAAAAAAAAA pachet-acasa/Instaleaza-pe-Mac.command
       - name: Series 10, 46 mm, în simulator
-        timeout-minutes: 30
+        timeout-minutes: 38
         run: unelte/simulator.sh build/sim/Build/Products/Release-watchsimulator/JocCeas.app rezultate
+      - name: Aplicația de iPhone, în simulator
+        timeout-minutes: 12
+        run: unelte/simulator-telefon.sh rezultate
       - name: Pachetul pentru PC
         if: always()
         run: |

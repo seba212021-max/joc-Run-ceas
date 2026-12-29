@@ -29,8 +29,15 @@ final class Telefon: NSObject, WCSessionDelegate {
         try? FileManager.default.createDirectory(at: folderRapoarte, withIntermediateDirectories: true)
         copii = (try? JSONDecoder().decode([Copie].self, from: Data(contentsOf: fisierCopii))) ?? []
         incarcaRapoarte()
+        if UserDefaults.standard.bool(forKey: "captura") { exemplu(); return }
         if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
         Avertizare.programeaza()
+    }
+    /// Date de probă pentru captura din simulator; nu se scrie nimic pe disc.
+    private func exemplu() {
+        var p = Progres(); p.aur = 48_600; p.diamante = 277
+        if let d = try? Salvare.scrie(p) { copii = [Copie(id: acum.timeIntervalSince1970, date: d), Copie(id: acum.timeIntervalSince1970 - 90_000, date: d)] }
+        rapoarte = [RaportPrimit(id: "exemplu.json", text: "{}", titlu: "Raport de probă")]
     }
     private func incarcaRapoarte() {
         let f = (try? FileManager.default.contentsOfDirectory(at: folderRapoarte, includingPropertiesForKeys: nil)) ?? []

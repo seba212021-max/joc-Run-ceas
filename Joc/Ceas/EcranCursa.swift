@@ -144,14 +144,14 @@ struct EcranRezumat: View {
                         ForEach(Array(r.cufere.enumerated()), id: \.offset) { _, c in Label { Premiu(r: c) } icon: { Image(systemName: "shippingbox.fill").foregroundStyle(Cul.cheie) }.font(.joc(12)).padding(.top, 3) }
                         if r.setTerminat { Label("Misiuni gata! Scor x\(1 + p.seturi)", systemImage: "checkmark.seal.fill").font(.joc(12)).foregroundStyle(.green).padding(.top, 3) }
                     }
-                    HStack { Text(posibile.isEmpty ? "Următorul pas" : "Poți îmbunătăți acum").font(.joc(14)).foregroundStyle(.white); Spacer(); Suma(fel: .aur, n: p.aur, m: 13) }.padding(.horizontal, 3)
+                    HStack { Text(posibile.isEmpty ? "Următorul pas" : "Poți îmbunătăți").font(.joc(14)).foregroundStyle(.white); Spacer(); Suma(fel: .aur, n: p.aur, m: 13) }.padding(.horizontal, 3)
                     ForEach(posibile.prefix(6)) { RandImbunatatire(joc: joc, i: $0) }
                     if posibile.isEmpty, let t = p.urmatoareaTinta {
                         Cartonas { HStack(spacing: 4) { Text(t.nume).font(.joc(14)).foregroundStyle(.white).lineLimit(2); Spacer(); VStack(alignment: .trailing, spacing: 0) { Text("mai ai nevoie de").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.7)); Suma(fel: t.diamante ? .diamant : .aur, n: t.lipsa, m: 14) } } }
                     } else if posibile.isEmpty { Cartonas { Text("Se lucrează la clădiri. Aleargă între timp!").font(.joc(13)).foregroundStyle(.white) } }
                     ForEach(Array(p.misiuni.enumerated()), id: \.offset) { _, m in RandMisiune(m: m) }
                 }.padding(.horizontal, 10).padding(.bottom, 8)
-            }.focusable().focused($focus).onAppear { focus = true }
+            }.defaultScrollAnchor(Captura.jos ? .bottom : .top).focusable().focused($focus).onAppear { focus = true }
             HStack(spacing: 8) {
                 Button { joc.apasa(); joc.inapoiAcasa() } label: { Image(systemName: "house.fill").font(.joc(18)).frame(width: 48, height: 46) }.buttonStyle(Apasat(culori: Cul.mov)).accessibilityLabel("Acasă")
                 Button { joc.dinNou() } label: { Label("Din nou", systemImage: "arrow.clockwise").font(.joc(18)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.verde)).principal()

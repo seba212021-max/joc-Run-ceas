@@ -201,7 +201,7 @@ struct Puteri: View {
     let joc: Joc
     var body: some View {
         let p = joc.p
-        Pagina(joc: joc, titlu: "Power-up-uri") {
+        Pagina(joc: joc, titlu: "Power-up") {
             Suma(fel: .fragment, n: p.fragmente, m: 14)
             ForEach(Putere.allCases, id: \.self) { q in
                 let n = p.niveluri[q.rawValue], d = Reglaje.durata(q, nivel: n), c = Economie.costPutere(q, nivel: n), da = c.map { p.aur >= $0.aur && p.fragmente >= $0.fragmente } ?? false
