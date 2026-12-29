@@ -47,29 +47,25 @@ private struct Sus: View {
         }.frame(maxHeight: .infinity, alignment: .top)
     }
     struct Scor: View { let a: Afisaj; var body: some View { Text(numar(a.scor)).font(.lux(18, .bold)).monospacedDigit().foregroundStyle(.white) } }
-    struct Aur: View { let a: Afisaj; var body: some View { HStack(spacing: 3) { Pictograma(fel: .aur, m: 12); Text(numar(a.aur)).font(.lux(14)).monospacedDigit().foregroundStyle(Lux.aur) } } }
+    struct Aur: View { let a: Afisaj; var body: some View { HStack(spacing: 3) { Pictograma(fel: .aur, m: 12); Text(numar(a.aur)).font(.lux(14, .bold)).monospacedDigit().foregroundStyle(Lux.aur) } } }
     struct Sef: View { let a: Afisaj; var body: some View { if let v = a.sef { HStack(spacing: 2) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < v ? "heart.fill" : "heart").font(.lux(13)).foregroundStyle(Lux.pericol) } } } } }
 }
 
-/// Un cerc de timp pentru fiecare power-up pornit: trei în stânga, lângă personaj, restul în dreapta.
+/// Un cerc de timp pentru fiecare power-up pornit, pe un rând sub picioarele personajului: acolo nu acoperă niciun obstacol.
 private struct Puterile: View {
     let a: Afisaj
     static let semn = ["bolt.horizontal.circle", "shield.fill", "2.circle.fill", "airplane", "star.fill"], cul: [Color] = [Color(red: 1, green: 0.35, blue: 0.4), Color(red: 0.4, green: 0.8, blue: 1), Lux.aur, Color(red: 1, green: 0.65, blue: 0.3), Color(red: 0.75, green: 0.55, blue: 1)]
     var body: some View {
         let l = (0..<5).filter { a.puteri[$0] > 0 }
-        HStack(alignment: .top) { coloana(Array(l.prefix(3))); Spacer(); coloana(Array(l.dropFirst(3))) }
-            .padding(.horizontal, 11).padding(.top, 144).frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
-    }
-    private func coloana(_ l: [Int]) -> some View {
-        VStack(spacing: 4) {
+        HStack(spacing: 5) {
             ForEach(l, id: \.self) { i in
                 ZStack {
                     Circle().fill(.black.opacity(0.55)); Circle().stroke(.white.opacity(0.16), lineWidth: 2.5)
                     Circle().trim(from: 0, to: a.puteri[i]).stroke(a.peTerminate[i] ? .white : Self.cul[i], style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
                     if i == 0 { Text("U").font(.lux(14, .bold)).rotationEffect(.degrees(180)).foregroundStyle(Self.cul[i]) } else if i == 2 { Text("x2").font(.lux(13, .bold)).foregroundStyle(Self.cul[i]) } else { Image(systemName: Self.semn[i]).font(.lux(13)).foregroundStyle(Self.cul[i]) }
-                }.frame(width: 28, height: 28).scaleEffect(a.peTerminate[i] ? 1.15 : 1)
+                }.frame(width: 27, height: 27).scaleEffect(a.peTerminate[i] ? 1.1 : 1)
             }
-        }
+        }.padding(.bottom, 7).frame(maxHeight: .infinity, alignment: .bottom).allowsHitTesting(false)
     }
 }
 

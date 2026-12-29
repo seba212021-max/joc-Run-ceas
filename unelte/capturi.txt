@@ -56,7 +56,7 @@ misiuni-jos|9|-ecran misiuni -jos 1 -progres tot
 provocari-jos|9|-ecran provocari -jos 1 -progres tot
 insigne-jos|9|-ecran insigne -jos 1 -progres tot
 setari-jos|9|-ecran setari -jos 1 -progres tot
-puteri-toate|13|-ecran cursa -bot 1 -lume 1 -personaj 1 -samanta 11 -salt 26 -toate 1
+puteri-toate|13|-ecran cursa -bot 1 -lume 1 -personaj 1 -samanta 11 -salt 26 -toate 1 -pana acum -inca 1.5
 cladiri-gata-lucru|10|-ecran cladiri -parte 1
 cladiri-sarac|10|-ecran cladiri -lume 6 -sarac 1
 cladiri-3|10|-ecran cladiri -lume 3 -parte 5

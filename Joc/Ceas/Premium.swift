@@ -42,8 +42,9 @@ struct Pret: View {
 struct Capsula: View {
     let p: Progres
     var body: some View {
-        HStack(spacing: 8) { Pret(fel: .aur, n: p.aur); Pret(fel: .diamant, n: p.diamante) }
-            .padding(.horizontal, 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
+        let lung = numar(p.aur).count + numar(p.diamante).count > 9      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas
+        HStack(spacing: lung ? 6 : 8) { Pret(fel: .aur, n: p.aur, m: lung ? 13 : 14); Pret(fel: .diamant, n: p.diamante, m: lung ? 13 : 14) }
+            .padding(.horizontal, lung ? 7 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
     }
 }
 /// Treptele unei părți: cât e gata și cât mai e.

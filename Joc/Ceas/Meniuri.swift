@@ -100,7 +100,7 @@ struct Cladiri: View {
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     Inapoi(joc: joc, la: .acasa).padding(.top, -9)
-                    VStack(alignment: .leading, spacing: 3) { Capsula(p: p); Text(f.nume).font(.lux(13)).foregroundStyle(.white).umbraText().lineLimit(1).padding(.leading, 9) }
+                    VStack(alignment: .leading, spacing: 4) { Text(f.nume).font(.lux(14, .bold)).foregroundStyle(.white).umbraText().lineLimit(1).minimumScaleFactor(0.93).padding(.leading, 5).frame(width: 107, height: 26, alignment: .leading); Capsula(p: p) }
                     Spacer(minLength: 0)
                 }.padding(.leading, 6).padding(.top, 13)
                 Spacer()
