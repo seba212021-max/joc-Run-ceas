@@ -17,6 +17,8 @@ public struct Atmosfera: Sendable {
     /// Coeficienți pentru deplasarea laterală și în jos: x += cx·d², y += cy·d².
     public var curba = SIMD2<Float>(0, -0.0009)
     public var contur: Float = 0.35
+    /// Lumina de margine a personajelor, contrastul lor și luciul în plus al monedelor.
+    public var conturPersonaj: Float = 0.7, contrast: Float = 0, luciu: Float = 0
 }
 
 /// Un model desenat o singură dată (un draw call).
@@ -52,6 +54,8 @@ public struct Catalog: Sendable {
         /// Câte copii pot fi pe ecran în același timp (câte noduri se pregătesc).
         public let copii: Int
         public let model: ModelZM
+        /// Personajele au lumina lor de margine.
+        public var personaj: Bool { copii == 0 && nume.first == "p" && nume.dropFirst().first?.isNumber == true }
     }
     public private(set) var intrari: [Intrare] = []
     private var dupaNume: [String: Int] = [:]

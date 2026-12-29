@@ -19,10 +19,10 @@ func json(_ c: Cadru, _ k: Catalog, asp: Float) -> String {
     }
     for g in c.grupuri where g.vizibil && g.model >= 0 {
         let e = k.intrari[g.model]
-        d.append("{\"m\":\"\(e.nume)\",\"fel\":\(e.strat == .transparent ? 1 : 0),\"rim\":\(e.nume.hasPrefix("p") ? 0.7 : 0.35),\"oase\":\(l(zip(g.oase, e.model.oase).flatMap { $0.matrice(pivot: $1) }))}")
+        d.append("{\"m\":\"\(e.nume)\",\"fel\":\(e.strat == .transparent ? 1 : 0),\"rim\":\(e.personaj ? c.atmosfera.conturPersonaj : c.atmosfera.contur),\"contrast\":\(e.personaj ? c.atmosfera.contrast : 0),\"oase\":\(l(zip(g.oase, e.model.oase).flatMap { $0.matrice(pivot: $1) }))}")
     }
     let a = c.atmosfera
-    let u = "{\"curba\":\(l([a.curba.x, a.curba.y, 0, a.ceataDeLa])),\"ceata\":\(c4(a.ceata, 1 / (a.ceataPanaLa - a.ceataDeLa))),\"soare\":\(c4(a.directieSoare, 0)),\"sus\":\(c4(a.sus, 1)),\"jos\":\(c4(a.jos, 1)),\"culSoare\":\(c4(a.soare, 1)),\"rim\":\(a.contur)}"
+    let u = "{\"curba\":\(l([a.curba.x, a.curba.y, 0, a.ceataDeLa])),\"ceata\":\(c4(a.ceata, 1 / (a.ceataPanaLa - a.ceataDeLa))),\"soare\":\(c4(a.directieSoare, 0)),\"sus\":\(c4(a.sus, 1)),\"jos\":\(c4(a.jos, 1)),\"culSoare\":\(c4(a.soare, a.luciu)),\"rim\":\(a.contur)}"
     return "{\"ochi\":\(l([c.ochi.x, c.ochi.y, c.ochi.z])),\"tinta\":\(l([c.tinta.x, c.tinta.y, c.tinta.z])),\"ruliu\":\(c.ruliu),\"unghi\":\(c.unghi),\"u\":\(u),\"fundal\":\(l([a.ceata.x, a.ceata.y, a.ceata.z])),\"desene\":[\(d.joined(separator: ","))]}"
 }
 

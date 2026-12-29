@@ -16,9 +16,9 @@ void main(){
   float lum = a > 127.5 ? (a - 128.) / 127. : 0., luciu = a > 127.5 ? .3 : a / 127.;
   float h = dot(N, soare.xyz) * .5 + .5;
   vec3 l = mix(jos.rgb, sus.rgb, N.y * .5 + .5) + culSoare.rgb * smoothstep(.38, .82, h);
-  vec3 baza = c.rgb; vec3 r = baza * l;
+  vec3 baza = c.rgb; vec3 r = baza * l; r = mix(r, r * r * (3. - 2. * r), extra.z);
   float s = max(0., dot(N, normalize(soare.xyz + E)));
-  r += culSoare.rgb * (pow(s, 28.) * luciu * .85);
+  r += culSoare.rgb * (pow(s, 28.) * luciu * .85 + pow(s, 7.) * step(.97, luciu) * culSoare.a);
   float rim = 1. - max(0., dot(N, E)); r += sus.rgb * (rim * rim * rim * extra.y) * (.35 + .65 * baza);
   r = mix(r, baza * 1.06, lum);
   float f = clamp((-v.z - curba.w) * ceata.a, 0., 1.); f = f * f * (3. - 2. * f);
@@ -69,7 +69,7 @@ function deseneaza(c, x = 0, y = 0, w = gl.canvas.width, h = gl.canvas.height) {
   let tri = 0;
   for (const o of c.desene) {
     const m = modele[o.m]; if (!m) throw 'lipsește modelul ' + o.m; tri += m.ni / 3;
-    gl.bindVertexArray(m.vao); gl.uniform1i(U.fel, o.fel == 1 || o.fel == 4 ? 1 : o.fel == 2 ? 2 : 0); gl.uniform4fv(U.extra, [o.alfa ?? 1, o.rim ?? c.u.rim ?? .35, 0, 0]);
+    gl.bindVertexArray(m.vao); gl.uniform1i(U.fel, o.fel == 1 || o.fel == 4 ? 1 : o.fel == 2 ? 2 : 0); gl.uniform4fv(U.extra, [o.alfa ?? 1, o.rim ?? c.u.rim ?? .35, o.contrast ?? 0, 0]);
     // fel: 0 obișnuit, 1 transparent, 2 cer, 3 groapă (peste drum, fără test de adâncime), 4 lumină adăugată
     if (o.fel == 1 || o.fel == 4) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, o.fel == 4 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(o.fel != 2 && o.fel != 3); }
     if (o.fel == 3) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
@@ -80,7 +80,7 @@ function deseneaza(c, x = 0, y = 0, w = gl.canvas.width, h = gl.canvas.height) {
   }
   gl.depthMask(true); return tri;
 }
-const lumina = { curba: [0, 0, 0, 1e6], ceata: [1, 1, 1, 0], soare: [.45, .72, .53, 0], sus: [.62, .68, .78, 1], jos: [.42, .38, .42, 1], culSoare: [.52, .47, .38, 1], rim: .5 };
+const lumina = { curba: [0, 0, 0, 1e6], ceata: [1, 1, 1, 0], soare: [.45, .72, .53, 0], sus: [.62, .68, .78, 1], jos: [.42, .38, .42, 1], culSoare: [.52, .47, .38, 0], rim: .5 };
 /// Planșă cu modele: fiecare din unghiurile cerute. `la`: [nume, unghi, inaltime?, zoom?]
 function plansa(l, col, lat, inalt) {
   start(col * lat, Math.ceil(l.length / col) * inalt); for (const m in window.date) incarca(m, window.date[m]);

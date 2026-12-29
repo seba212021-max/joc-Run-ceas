@@ -3,24 +3,24 @@ import RunnerCore
 
 /// Efectele mici. Locurile sunt împărțite pe culori: praf, scântei, foc, fum. Praful și fumul au și un model moale, transparent („praf_<lume>”).
 struct Particule {
-    enum Fel { case praf, scanteie, foc, fum }
+    enum Fel { case praf, scanteie, foc, fum, clipire }
     private struct P { var poz = V3.zero, vit = V3.zero, rot = V3.zero, viata: Float = 0, total: Float = 1, marime: Float = 0, greutate: Float = 0, creste: Float = 0 }
     private var p: ContiguousArray<P>
-    private var urmator = [0, 16, 32, 42]
-    private static let zone = [(0, 16), (16, 32), (32, 42), (42, 48)]
+    private var urmator = [0, 16, 32, 42, 48]
+    private static let zone = [(0, 16), (16, 32), (32, 42), (42, 48), (48, 52)]
     private var zar = Zar(77)
     let confeti: Bool
     /// Cât din efecte se desenează (treptele de calitate).
     var densitate: Float = 1
     private var rest: Float = 0
 
-    init(confeti: Bool) { self.confeti = confeti; p = ContiguousArray(repeating: P(), count: confeti ? 40 : 48) }
+    init(confeti: Bool) { self.confeti = confeti; p = ContiguousArray(repeating: P(), count: confeti ? 40 : 52) }
     var active: Int { p.reduce(0) { $0 + ($1.viata > 0 ? 1 : 0) } }
 
     private mutating func r(_ a: Float, _ b: Float) -> Float { Float(zar.real(Double(a), Double(b))) }
 
     mutating func arunca(_ f: Fel, _ n: Int, la o: V3, viteza v: Float, sus: Float, marime: Float, viata: Float, greutate: Float = 12, creste: Float = 0) {
-        let k = f == .praf ? 0 : f == .scanteie ? 1 : f == .foc ? 2 : 3, (a, b) = confeti ? (0, 40) : Self.zone[k]
+        let k = f == .praf ? 0 : f == .scanteie ? 1 : f == .foc ? 2 : f == .fum ? 3 : 4, (a, b) = confeti ? (0, 40) : Self.zone[k]
         rest += Float(n) * densitate; let m = Int(rest); rest -= Float(m)
         for _ in 0..<m {
             var i = confeti ? urmator[0] : urmator[k]
@@ -38,17 +38,21 @@ struct Particule {
         for i in p.indices {
             guard p[i].viata > 0 else { continue }
             p[i].viata -= dt
-            // osul din modelul moale: 0–15 praful, 16–21 fumul
-            let os = !cuMoale ? -1 : i < 16 ? i : i >= 42 ? i - 26 : -1
-            if p[i].viata <= 0 { if os >= 0 { g[moale].oase[os] = .ascuns } else { g[tare].oase[i] = .ascuns }; continue }
+            // osul din modelul moale: 0–15 praful, 16–21 fumul, 22–25 clipirile
+            let os = !cuMoale || confeti ? -1 : i >= 48 ? i - 26 : Grafica.are(.praf) ? (i < 16 ? i : i >= 42 ? i - 26 : -1) : -1
+            if p[i].viata <= 0 { if os >= 0 { g[moale].oase[os] = .ascuns } else if i < g[tare].oase.count { g[tare].oase[i] = .ascuns }; continue }
             if os >= 0 { vreunaMoale = true } else { vreuna = true }
             p[i].vit.y -= p[i].greutate * dt
-            p[i].poz += p[i].vit * dt; p[i].poz.z += inapoi
+            p[i].poz += p[i].vit * dt; if i < 48 { p[i].poz.z += inapoi }      // clipirea rămâne lângă jucător
             if p[i].poz.y < 0.04, p[i].greutate > 0 { p[i].poz.y = 0.04; p[i].vit *= 0.4 }
             // fumul și focul se micșorează lângă cameră, ca să nu acopere jucătorul
             let langa = i >= 32 && !confeti ? limita((1 - p[i].poz.z) / 7, 0.12, 1) : 1
             let f = p[i].viata / p[i].total, s = langa * p[i].marime * (p[i].creste > 0 ? (1 + p[i].creste * (1 - f)) * min(1, f * 2.2) : min(1, f * 1.8))
             if confeti { p[i].rot += V3(5, 7, 3) * dt; p[i].vit.x *= 1 - dt * 1.5; p[i].vit.z *= 1 - dt * 1.5; p[i].vit.y = max(p[i].vit.y, -2.2) }
+            if i >= 48, !confeti {      // clipirea crește și se stinge pe loc, puțin rotită
+                let t = 1 - p[i].viata / p[i].total; if os >= 0 { g[moale].oase[os] = Loc(p[i].poz, Q4(0, 0, sin(t * 0.5), cos(t * 0.5)), V3(repeating: p[i].marime * sin(.pi * min(1, max(0.02, t))))) }
+                continue
+            }
             if os >= 0 { let k: Float = i < 16 ? 1.9 : 1.35; g[moale].oase[os] = Loc(p[i].poz + V3(0, s * k * 0.45, 0), .unu, V3(repeating: s * k)); continue }
             g[tare].oase[i] = Loc(p[i].poz, confeti ? Q4(euler: p[i].rot) : .unu, V3(repeating: s))
         }

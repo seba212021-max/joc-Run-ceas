@@ -52,7 +52,7 @@ public enum Resurse {
         r.append(Cerere(nume: "scut", strat: .transparent, copii: 1))
         for n in ["aur", "aur2", "portal", "avion", "particule", "confeti", "ciordila", w + "sef", "p\(personaj)_\(costum)"] { r.append(Cerere(nume: n, strat: .obisnuit, copii: 0)) }
         for n in ["umbre", "linii"] { r.append(Cerere(nume: n, strat: .transparent, copii: 0)) }
-        if Grafica.are(.praf) { r.append(Cerere(nume: "praf_\(lume.rawValue)", strat: .transparent, copii: 0)) }
+        if !Grafica.pornite.isDisjoint(with: [.praf, .monede]) { r.append(Cerere(nume: "praf_\(lume.rawValue)", strat: .transparent, copii: 0)) }
         return r
     }
     /// `citeste` întoarce conținutul fișierului `<nume>.zm`.

@@ -1,5 +1,6 @@
 """Modele folosite în toate lumile: aur, puteri, umbre, particule, Ciordilă, avion, obiecte aruncate, zona bonus."""
 import math, random
+import bpy, bmesh
 from trusa import Model, amesteca, aproape, hexa, intuneca
 from personaje import O, schelet, simetric
 
@@ -42,12 +43,18 @@ PRAF = ["#F4EEDF", "#A99CFF", "#FFF0C8", "#E6CDA2", "#F2BE8A", "#FFFFFF", "#E08E
 
 
 def praf(lume):
-    """Discuri moi, cu fața la cameră: 0–15 praf, 16–21 fum. Transparența scade spre margine."""
-    m = Model("", [(0, 0, 0)] * 22)
+    """Discuri moi, cu fața la cameră: 0–15 praf, 16–21 fum, 22–25 clipiri în patru colțuri. Transparența scade spre margine."""
+    m = Model("", [(0, 0, 0)] * 26)
     for i in range(22):
         c, a = (PRAF[lume], .62) if i < 16 else ("#4B4658", .72); b = len(m.v)
         m.strung((0, 0, 0), [(1, 0), (.45, .0001), (0, .0002)], c, n=7, rot=(-90, 0, 0), os=i, capace=False, unghi=80)
         m.m[b:] = [(0.0, 0.0) if (r := math.hypot(v[0], v[1])) > .9 else (a * 1.0 if r > .3 else a * 1.55, 0.0) for v in m.v[b:]]
+    for i in range(22, 26):
+        b = len(m.v); p = [((1 if k % 2 == 0 else .16) * math.cos(k * math.pi / 4), (1 if k % 2 == 0 else .16) * math.sin(k * math.pi / 4)) for k in range(8)]
+        bm = bmesh.new(); c = bm.verts.new((0, 0, 0)); q = [bm.verts.new((x, y, 0)) for x, y in p]
+        for k in range(8): bm.faces.new((c, q[(k + 1) % 8], q[k]))
+        m.bm(bm, "#FFF7D6", os=i, neted=False)
+        m.m[b:] = [(0.0, 1.0) if math.hypot(v[0], v[1]) < .05 else (.35, 0.0) if math.hypot(v[0], v[1]) < .5 else (0.0, 0.0) for v in m.v[b:]]
     return m
 
 

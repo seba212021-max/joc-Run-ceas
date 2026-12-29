@@ -18,6 +18,8 @@ public final class Partida: Spectacol {
     public private(set) var peste = 0
 
     private let animator: Animator, animHot: Animator
+    /// Efectele cu cost în cursă apar numai pe Ultra.
+    private var stralucesc: Bool { calitate == 2 && Grafica.are(.monede) && cadru.grupuri[G.moale.rawValue].model >= 0 }
     private var praf = Particule(confeti: false), confeti = Particule(confeti: true)
     private var rest = 0.0
     private var sV = 0.0, xV = 0.0, yV = 0.0
@@ -113,6 +115,7 @@ public final class Partida: Spectacol {
     private func efect(_ e: Eveniment) {
         let p = jucator
         switch e {
+        case .moneda(let x, let y) where stralucesc: praf.arunca(.clipire, 1, la: V3(Float(x), Float(y) + 0.25, 0.45), viteza: 0, sus: 0, marime: 0.5, viata: 0.24, greutate: 0)
         case .moneda(let x, let y): praf.arunca(.scanteie, 2, la: V3(Float(x), Float(y), -0.6), viteza: 2.2, sus: 3, marime: 0.11, viata: 0.32)
         case .aterizare: aterizat = true; praf.arunca(.praf, 6, la: p + V3(0, 0.1, 0.1), viteza: 2.6, sus: 1.2, marime: 0.13, viata: 0.4, greutate: 2, creste: 1.2)
         case .saritura, .trambulina: praf.arunca(.praf, 4, la: p + V3(0, 0.1, 0.2), viteza: 1.6, sus: 0.8, marime: 0.12, viata: 0.35, greutate: 1, creste: 1.2)
@@ -166,6 +169,10 @@ public final class Partida: Spectacol {
         // --- atmosfera
         var atm = c.inBonus ? Teme.bonus : atmLume
         atm.curba.x = 0.00085 * sin(Float(s.truncatingRemainder(dividingBy: 1200)) / 1200 * 4 * .pi)
+        if calitate == 2 {
+            if Grafica.are(.contur) { atm.conturPersonaj = atm.contur > 0.5 ? 2.8 : 1.3; atm.contrast = 0.22 }
+            if Grafica.are(.monede) { atm.luciu = 0.55 }
+        }
         cadru.atmosfera = atm
         fulger = max(0, fulger - dt * 2.2); cadru.fulger = fulger
 

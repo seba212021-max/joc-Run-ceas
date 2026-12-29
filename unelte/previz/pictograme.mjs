@@ -12,7 +12,7 @@ const p = await b.newPage(); p.on('pageerror', e => { console.error(String(e)); 
 await p.setContent('<body></body>'); await p.addScriptTag({ path: path.join(import.meta.dirname, 'randare.js') });
 const rez = await p.evaluate(([date, L]) => {
   const N = 640; start(N, N); for (const m in date) incarca(m, date[m]);
-  const u = { curba: [0, 0, 0, 1e6], ceata: [1, 1, 1, 0], soare: [-.42, .62, .66, 0], sus: [.80, .84, .96, 1], jos: [.52, .44, .56, 1], culSoare: [.62, .54, .42, 1], rim: .8 };
+  const u = { curba: [0, 0, 0, 1e6], ceata: [1, 1, 1, 0], soare: [-.42, .62, .66, 0], sus: [.80, .84, .96, 1], jos: [.52, .44, .56, 1], culSoare: [.62, .54, .42, 0], rim: .8 };
   const poza = (m, V, P, oase, M, f) => { deseneaza({ V, P, u, fundal: [f, f, f], desene: [{ m, fel: 0, oase, M }] }); const q = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, q); return q; };
   const r = {};
   for (const n in L) {

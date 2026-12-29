@@ -43,7 +43,7 @@ final class RandareSceneKit: GameRenderer {
     struct Materiale: @unchecked Sendable {
         fileprivate let toate: [SCNMaterial] = [(Strat.cer, false), (.drum, false), (.groapa, false), (.obisnuit, false), (.transparent, false), (.obisnuit, true)].map(RandareSceneKit.material)
         subscript(_ e: Catalog.Intrare) -> SCNMaterial {
-            switch e.strat { case .cer: toate[0]; case .drum: toate[1]; case .groapa: toate[2]; case .transparent: toate[4]; case .obisnuit: e.nume.hasPrefix("p") && e.copii == 0 ? toate[5] : toate[3] }
+            switch e.strat { case .cer: toate[0]; case .drum: toate[1]; case .groapa: toate[2]; case .transparent: toate[4]; case .obisnuit: e.personaj ? toate[5] : toate[3] }
         }
     }
     let materiale = Materiale()
@@ -102,10 +102,11 @@ final class RandareSceneKit: GameRenderer {
             float zluc = za > 127.5 ? 0.3 : za / 127.0;
             float3 zl = mix(u_jos.rgb, u_sus.rgb, zn.y * 0.5 + 0.5) + u_cul.rgb * smoothstep(0.38, 0.82, dot(zn, u_soare.xyz) * 0.5 + 0.5);
             float3 zr = zm.rgb * zl;
+            \(contur ? "zr = mix(zr, zr * zr * (3.0 - 2.0 * zr), u_jos.w);" : "zr += u_cul.rgb * (pow(max(0.0, dot(zn, normalize(u_soare.xyz + ze))), 7.0) * step(0.97, zluc) * u_cul.w);")
             float zs = max(0.0, dot(zn, normalize(u_soare.xyz + ze)));
             zr += u_cul.rgb * (pow(zs, 28.0) * zluc * 0.85);
             float zo = 1.0 - max(0.0, dot(zn, ze));
-            zr += u_sus.rgb * (zo * zo * zo * \(contur ? "0.7" : "u_curba.w")) * (0.35 + 0.65 * zm.rgb);
+            zr += u_sus.rgb * (zo * zo * zo * \(contur ? "u_sus.w" : "u_curba.w")) * (0.35 + 0.65 * zm.rgb);
             zr = mix(zr, zm.rgb * 1.06, zlum);
             float zf = clamp((zad - u_ceata.w) * u_soare.w, 0.0, 1.0);
             zf = zf * zf * (3.0 - 2.0 * zf);
@@ -215,14 +216,14 @@ final class RandareSceneKit: GameRenderer {
 
     private func atmosfera(_ a: Atmosfera) {
         // curbura se schimbă încet; materialele se ating doar când diferența s-ar vedea
-        if let v = atmosferaVeche, abs(v.curba.x - a.curba.x) < 0.000004, v.ceata == a.ceata { return }
-        let noua = atmosferaVeche?.ceata != a.ceata
+        let noua = atmosferaVeche.map { $0.ceata != a.ceata || $0.luciu != a.luciu || $0.contrast != a.contrast || $0.sus != a.sus } ?? true
+        if !noua, let v = atmosferaVeche, abs(v.curba.x - a.curba.x) < 0.000004 { return }
         atmosferaVeche = a
         func pune(_ k: String, _ x: SIMD4<Float>) { let v = NSValue(scnVector4: SCNVector4(x.x, x.y, x.z, x.w)); for m in materiale.toate { m.setValue(v, forKey: k) } }
         pune("u_curba", SIMD4(a.curba.x, a.curba.y, 0, a.contur))
         guard noua else { return }
         pune("u_ceata", SIMD4(a.ceata, a.ceataDeLa)); pune("u_soare", SIMD4(simd_normalize(a.directieSoare), 1 / (a.ceataPanaLa - a.ceataDeLa)))
-        pune("u_sus", SIMD4(a.sus, 1)); pune("u_jos", SIMD4(a.jos, 1)); pune("u_cul", SIMD4(a.soare, 1))
+        pune("u_sus", SIMD4(a.sus, a.conturPersonaj)); pune("u_jos", SIMD4(a.jos, a.contrast)); pune("u_cul", SIMD4(a.soare, a.luciu))
         scena.background.contents = UIColor(red: CGFloat(a.ceata.x), green: CGFloat(a.ceata.y), blue: CGFloat(a.ceata.z), alpha: 1)
     }
 }

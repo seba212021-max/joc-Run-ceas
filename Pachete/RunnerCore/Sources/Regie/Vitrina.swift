@@ -46,6 +46,7 @@ public final class Vitrina: Spectacol {
         }
         for n in [nume, "confeti", "particule", "umbre", "praf_\(s.lume.rawValue)"] { cadru.grupuri.append(Grup(model: k[n], oase: ContiguousArray(repeating: .ascuns, count: k[n] >= 0 ? k.intrari[k[n]].model.oase.count : 1), vizibil: false)) }
         cadru.atmosfera = Teme.atmosfera(s.lume); cadru.atmosfera.curba = SIMD2(0, -0.0006)
+        if Grafica.are(.contur) { cadru.atmosfera.conturPersonaj = cadru.atmosfera.contur > 0.5 ? 2.8 : 1.3; cadru.atmosfera.contrast = 0.22 }
         pas(0)
     }
 
@@ -56,7 +57,7 @@ public final class Vitrina: Spectacol {
         r.append(Resurse.Cerere(nume: "schela", strat: .obisnuit, copii: 12))
         for n in ["p\(s.personaj)_\(s.costum)", "confeti", "particule"] { r.append(Resurse.Cerere(nume: n, strat: .obisnuit, copii: 0)) }
         r.append(Resurse.Cerere(nume: "umbre", strat: .transparent, copii: 0))
-        if Grafica.are(.praf) { r.append(Resurse.Cerere(nume: "praf_\(s.lume.rawValue)", strat: .transparent, copii: 0)) }
+        if !Grafica.pornite.isDisjoint(with: [.praf, .monede]) { r.append(Resurse.Cerere(nume: "praf_\(s.lume.rawValue)", strat: .transparent, copii: 0)) }
         return r
     }
 
