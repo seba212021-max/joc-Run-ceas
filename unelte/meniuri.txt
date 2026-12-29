@@ -1,0 +1,3 @@
+# nume|aplicație|secunde|argumente: plimbare prin toate meniurile, câte unul la 0,4 s (peste 100 de schimbări), 6 runde
+plimbare-toate|nou|50|-plimba 1
+plimbare-fara-nimic|nou|50|-plimba 1 -fara tot

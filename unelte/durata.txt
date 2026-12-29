@@ -1,4 +1,3 @@
 # nume|aplicație|secunde|argumente: rulări lungi, o singură dată; se urmărește memoria în timp
-meniuri-plimbare|nou|60|-plimba 1
 cursa-10-minute|nou|600|-ecran cursa -greu 1 -bot 1
 cursa-30-minute|nou|1800|-ecran cursa -greu 1 -bot 1

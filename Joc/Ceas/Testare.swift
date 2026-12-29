@@ -36,7 +36,7 @@ struct Raport: Codable, Equatable {
     var memorieInceputMB: Double?, memorieSfarsitMB: Double?
     /// Douăzeci de citiri ale memoriei, la distanțe egale; numai la măsurătorile din CI.
     var memorieInTimp: [Double]?
-    /// Când a întârziat un cadru: secunda din măsurătoare și cât a durat, în ms. Cel mult 40.
+    /// Când a întârziat un cadru: secunda din măsurătoare, cât a durat, în ms, și, la plimbarea prin meniuri, a câta schimbare de ecran era. Cel mult 40.
     var intarzieri: [[Double]]?
 }
 
@@ -156,14 +156,14 @@ final class Colector: @unchecked Sendable {
     struct Parte: Sendable { var m = Masuratoare(), ms = 0.0, n = 0, toate = 0 }
     private(set) var parti = [Parte](repeating: Parte(), count: TestPerformanta.variante.count)
     private var activa = -1, sarite = 0
-    private var intarzieri: [SIMD2<Double>] = { var a = [SIMD2<Double>](); a.reserveCapacity(40); return a }()
-    var lista: [[Double]] { intarzieri.map { [($0.x * 10).rounded() / 10, $0.y.rounded()] } }
+    private var intarzieri: [SIMD3<Double>] = { var a = [SIMD3<Double>](); a.reserveCapacity(40); return a }()
+    var lista: [[Double]] { intarzieri.map { [($0.x * 10).rounded() / 10, $0.y.rounded()] + ($0.z < 0 ? [] : [$0.z]) } }
     /// Primele cadre de după schimbare nu se pun la socoteală.
     func trece(la k: Int) { activa = k; sarite = 30; parti[k].m.intrerupe() }
     func cadru(la t: Double, ms m: Double, triunghiuri q: Int, desene d: Int) {
         let inainte = total.pierdute, durata = total.durata
         total.cadru(la: t); minut.cadru(la: t)
-        if total.pierdute > inainte, intarzieri.count < 40 { intarzieri.append([total.durata, (total.durata - durata) * 1000]) }
+        if total.pierdute > inainte, intarzieri.count < 40 { intarzieri.append([total.durata, (total.durata - durata) * 1000, Double(Captura.pas)]) }
         // „ultimul minut” = ultima fereastră de 60 s; la scurgerea ei începe alta
         if minut.durata >= 60, fereastraNoua { minut = Masuratoare() }
         if activa >= 0 { parti[activa].toate += 1; if sarite > 0 { sarite -= 1 } else { parti[activa].m.cadru(la: t); parti[activa].ms += m; parti[activa].n += 1 } }
