@@ -12,6 +12,8 @@ enum Captura {
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let toate = activa && d.bool(forKey: "toate")
+    /// Deschide cufărul la nesfârșit; `-plimba 1` trece prin toate meniurile, câte unul la 0,4 s.
+    static let cufar = activa && d.bool(forKey: "cufar"), plimba = activa && d.bool(forKey: "plimba")
     static let proba = intreg("proba")
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
@@ -64,6 +66,13 @@ enum Captura {
         case "perfgrafica": j.ruleazaTest(.comparatie)
         case let x?: if let q = e[x] { j.ecran = q }
         default: break
+        }
+        if plimba {
+            Task {
+                let l: [Ecran] = [.meniu, .cladiri, .personaje, .lumi, .puteri, .cufere, .misiuni, .provocari, .insigne, .setari, .acasa]
+                while j.incarca { try? await Task.sleep(for: .milliseconds(100)) }
+                for i in 0... { j.ecran = l[i % l.count]; try? await Task.sleep(for: .milliseconds(400)) }
+            }
         }
         if secunde > 0 { TestPerformanta.masoara(j, secunde) }
         guard let s = stare else { return }

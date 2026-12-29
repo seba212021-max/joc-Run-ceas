@@ -33,3 +33,13 @@
 - Lista ecranelor trece pe sub titlul fix, deci textul nu mai ajunge niciodată sub ceas.
 - „Un singur buton auriu” pe ecranele cu mai multe butoane la fel: primul care se poate face acum. Dacă nu se poate niciunul, nu este niciun buton auriu.
 - Costumele se probează la toate personajele, și la cele blocate. Cumpărarea cere personajul deblocat.
+
+### Cele 10 îmbunătățiri grafice
+- Fiecare are comutatorul ei în `Regie/Grafica.swift`. `-fara praf,contur` (aplicație) și `FARA=…` (unealta) le opresc; `tot` le oprește pe toate. Așa se compară cu aceeași aplicație.
+- Conturul personajului și monedele (luciu, clipire) apar numai pe Ultra. Praful moale și paleta apar pe toate treptele: praful are mai puține triunghiuri decât cel vechi, paleta schimbă numai culorile luminii.
+- Praful moale a trecut inițial limita cu 27 de triunghiuri (20.027, Orașul din nori, toate puterile deodată). Limita nu s-a schimbat: 10 bucăți de praf în loc de 16, șase laturi, iar praful vechi a fost scos din modelul comun. Maximul este 19.649, față de 19.868 fără îmbunătățiri.
+- Pictogramele 3D și imaginile lumilor sunt randate dinainte din modelele jocului (`unelte/previz/pictograme.mjs`, `diorame.mjs`) și stau în repository, pentru că CI-ul nu are nevoie să le refacă.
+- Cufărul: animație 2D scurtă, din două imagini. Clădirile aveau deja săritura și confetti; nu s-a mai adăugat nimic.
+- Animațiile de personaj: numai gesturi de stat, câte unul de personaj. Record și înfrângere: neschimbate. Decorul apropiat și cel îndepărtat: neschimbate.
+- Lada care părea agățată de cer, la scor, nu era un defect de fizică: era aruncată de hoț și cobora drept, prin dreptul scorului. Acum se rotește și iese repede de acolo; clipa aterizării și coliziunile sunt aceleași.
+- „Test performanță” are „Grafica veche / nouă”: 6 minute, șase variante alternate de câte 12 s, cinci runde, într-un singur raport.

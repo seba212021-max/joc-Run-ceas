@@ -1,8 +1,22 @@
 # nume|aplicație (nou sau baza)|secunde|argumente
-cursa-vechi-swiftui|baza|20|-ecran cursa -greu 1 -bot 1
-cursa-vechi-spritekit|baza|20|-ecran cursa -greu 1 -bot 1 -hud sk
-cursa-nou|nou|20|-ecran cursa -greu 1 -bot 1
-acasa-vechi|baza|10|
-acasa-nou|nou|10|
-cladiri-vechi|baza|10|-ecran cladiri
-cladiri-nou|nou|10|-ecran cladiri
+cursa-veche|baza|20|-ecran cursa -greu 1 -bot 1
+cursa-veche-spritekit|baza|20|-ecran cursa -greu 1 -bot 1 -hud sk
+cursa-toate|nou|20|-ecran cursa -greu 1 -bot 1
+cursa-fara-nimic|nou|20|-ecran cursa -greu 1 -bot 1 -fara tot
+cursa-fara-praf|nou|20|-ecran cursa -greu 1 -bot 1 -fara praf
+cursa-fara-contur|nou|20|-ecran cursa -greu 1 -bot 1 -fara contur
+cursa-fara-monede|nou|20|-ecran cursa -greu 1 -bot 1 -fara monede
+cursa-fara-paleta|nou|20|-ecran cursa -greu 1 -bot 1 -fara paleta
+puteri-cu|nou|8|-ecran puteri
+puteri-fara-pictograme|nou|8|-ecran puteri -fara pictograme
+personaje-cu|nou|8|-ecran personaje
+personaje-fara-podium|nou|8|-ecran personaje -fara podium
+acasa-veche|baza|8|
+acasa-cu|nou|8|
+acasa-fara-gesturi|nou|8|-fara gesturi
+cufar-cu|nou|8|-ecran cufere -cufar 1
+cufar-fara|nou|8|-ecran cufere -cufar 1 -fara cufar
+lumi-cu|nou|8|-ecran lumi -progres tot
+lumi-fara-diorame|nou|8|-ecran lumi -progres tot -fara diorame
+cladiri-vechi|baza|8|-ecran cladiri
+cladiri-nou|nou|8|-ecran cladiri

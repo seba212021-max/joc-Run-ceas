@@ -27,7 +27,7 @@ jobs:
   simulator:
     needs: modele
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

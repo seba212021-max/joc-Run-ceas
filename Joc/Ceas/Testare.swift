@@ -32,6 +32,8 @@ struct Raport: Codable, Equatable {
     /// Numai la comparație: aceeași cursă, cu grafica schimbată din 12 în 12 secunde. Rapoartele vechi nu au câmpul.
     struct Varianta: Codable, Equatable { var nume = "", secunde = 0.0, fps = 0.0, unuLaSutaJos = 0.0, p99ms = 0.0, pierdute = 0, jocMs = 0.0, procesorMs = 0.0 }
     var comparatie: [Varianta]?
+    /// Memoria la începutul măsurătorii și la sfârșitul ei, ca să se vadă dacă tot crește.
+    var memorieInceputMB: Double?, memorieSfarsitMB: Double?
 }
 
 /// Botul aleargă la viteza maximă, în lumea cea mai grea, iar jocul se măsoară singur.
@@ -39,8 +41,12 @@ struct Raport: Codable, Equatable {
 final class TestPerformanta {
     enum Fel: Double { case scurt = 120, lung = 600, automat = 9, comparatie = 360 }
     /// Grafica veche, fiecare îmbunătățire singură, apoi toate. Cinci runde alternate a câte 12 s.
-    static let variante: [(String, Grafica)] = [("veche", [])] + Grafica.nume.filter { Grafica.inCursa.contains($0.0) }.map { ("+ " + $0.1, $0.0) } + [("toate", Grafica.inCursa)]
-    static let felie = 12.0
+    nonisolated static let variante: [(String, Grafica)] = {
+        var v: [(String, Grafica)] = [("veche", [])]
+        for (g, n) in Grafica.nume where Grafica.inCursa.contains(g) { v.append(("+ " + n, g)) }
+        v.append(("toate", Grafica.inCursa)); return v
+    }()
+    nonisolated static let felie = 12.0
     static var lume: Lume { Fisiere.model("l9_cer") != nil ? .statie : .cartier }
     let fel: Fel
     private(set) var trecut = 0.0
@@ -97,7 +103,7 @@ final class TestPerformanta {
                         let parti = await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: c.parti) } }
                         r.comparatie = zip(Self.variante, parti).enumerated().map { i, x in
                             let q = Raport.Cifre(x.1.m), n = Double(max(1, x.1.n))
-                            return .init(nume: x.0.0, secunde: q.secunde, fps: q.fps, unuLaSutaJos: q.unuLaSutaJos, p99ms: q.p99ms, pierdute: q.pierdute, jocMs: (x.1.ms / n * 1000).rounded() / 1000, procesorMs: (procesorFelii[i] * 1e6 / Double(max(1, x.1.toate))).rounded() / 1000)
+                            return Raport.Varianta(nume: x.0.0, secunde: q.secunde, fps: q.fps, unuLaSutaJos: q.unuLaSutaJos, p99ms: q.p99ms, pierdute: q.pierdute, jocMs: (x.1.ms / n * 1000).rounded() / 1000, procesorMs: (procesorFelii[i] * 1e6 / Double(max(1, x.1.toate))).rounded() / 1000)
                         }
                     }
                     raport = r; gata(r); return
@@ -111,15 +117,15 @@ final class TestPerformanta {
         Task {
             while j.incarca || (j.ecran == .cursa && j.faza != .alearga) { try? await Task.sleep(for: .milliseconds(100)) }
             try? await Task.sleep(for: .seconds(2.5))
-            let c = Colector(); c.durataTinta = sec; let t0 = secundeProcesor; var mem = 0.0
+            let c = Colector(); c.durataTinta = sec; let t0 = secundeProcesor; var mem = memorieMB; let mem0 = mem
             j.motor.cere { $0.colector = c }
             for _ in 0..<Int(sec * 2) { try? await Task.sleep(for: .milliseconds(500)); mem = max(mem, memorieMB) }
-            let cpu = secundeProcesor - t0
+            let cpu = secundeProcesor - t0, mem1 = memorieMB
             j.motor.cere { m in
                 m.colector = nil
                 var r = Raport(total: .init(c.total), ultimulMinut: .init(c.minut)); let n = Double(max(1, c.n))
                 r.msProcesorPeCadru = (c.ms / n * 1000).rounded() / 1000; r.msProcesorToatePeCadru = (cpu * 1e6 / n).rounded() / 1000; r.msProcesorMaxim = (c.msMax * 100).rounded() / 100
-                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.simulator = true
+                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.memorieInceputMB = (mem0 * 10).rounded() / 10; r.memorieSfarsitMB = (mem1 * 10).rounded() / 10; r.simulator = true
                 if let d = try? JSONEncoder().encode(r) { try? d.write(to: .documentsDirectory.appending(path: "raport.json")) }
             }
         }
