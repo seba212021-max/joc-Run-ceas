@@ -12,6 +12,7 @@ enum Captura {
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
     static let jos = activa && d.bool(forKey: "jos"), pana = activa ? d.string(forKey: "pana") : nil, inca = activa ? d.double(forKey: "inca") : 0
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
+    static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
 
     /// Un progres de probă: „nou”, „mijloc” sau „tot”.
@@ -56,6 +57,7 @@ enum Captura {
         case let x?: if let q = e[x] { j.ecran = q }
         default: break
         }
+        if secunde > 0 { TestPerformanta.masoara(j, secunde) }
         guard let s = stare else { return }
         let cand = d.double(forKey: "cand")
         DispatchQueue.main.asyncAfter(deadline: .now() + (cand > 0 ? cand : 6)) {

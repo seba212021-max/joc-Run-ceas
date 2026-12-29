@@ -83,6 +83,24 @@ final class TestPerformanta {
         }
     }
     func opreste() { lucru?.cancel(); joc?.test = nil }
+    /// Măsoară ecranul care se vede, oricare ar fi el, și scrie cifrele în fișier. Numai pentru comparațiile din simulator.
+    static func masoara(_ j: Joc, _ sec: Double) {
+        Task {
+            while j.incarca || (j.ecran == .cursa && j.faza != .alearga) { try? await Task.sleep(for: .milliseconds(100)) }
+            try? await Task.sleep(for: .seconds(2.5))
+            let c = Colector(); c.durataTinta = sec; let t0 = secundeProcesor; var mem = 0.0
+            j.motor.cere { $0.colector = c }
+            for _ in 0..<Int(sec * 2) { try? await Task.sleep(for: .milliseconds(500)); mem = max(mem, memorieMB) }
+            let cpu = secundeProcesor - t0
+            j.motor.cere { m in
+                m.colector = nil
+                var r = Raport(total: .init(c.total), ultimulMinut: .init(c.minut)); let n = Double(max(1, c.n))
+                r.msProcesorPeCadru = (c.ms / n * 1000).rounded() / 1000; r.msProcesorToatePeCadru = (cpu * 1e6 / n).rounded() / 1000; r.msProcesorMaxim = (c.msMax * 100).rounded() / 100
+                r.triunghiuriMaxim = c.triunghiuri; r.deseneMaxim = c.desene; r.memorieMaximaMB = (mem * 10).rounded() / 10; r.simulator = true
+                if let d = try? JSONEncoder().encode(r) { try? d.write(to: .documentsDirectory.appending(path: "raport.json")) }
+            }
+        }
+    }
 
     private func citeste(_ j: Joc, _ c: Colector) async -> Date2 {
         await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: Date2(total: c.total, minut: c.minut, ms: c.ms, msMax: c.msMax, n: c.n, tri: c.triunghiuri, des: c.desene)) } }

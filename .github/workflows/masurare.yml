@@ -1,0 +1,48 @@
+# Comparații de performanță în simulator, numai când mesajul commitului conține [masoara].
+# Lista este în unelte/masurare.txt; „baza” = commitul din unelte/baza.txt, compilat separat.
+name: Masurare
+on:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+concurrency:
+  group: masurare-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  modele:
+    if: ${{ contains(github.event.head_commit.message, '[masoara]') }}
+    strategy: { matrix: { care: [nou, baza] } }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: ${{ matrix.care == 'baza' }}
+        run: git checkout -q "$(cat unelte/baza.txt)"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: unelte/resurse.sh }
+      - run: pip install -q bpy==5.3.1 numpy imageio-ffmpeg && unelte/resurse.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: "resurse-${{ matrix.care }}", path: Joc/Resurse }
+  simulator:
+    needs: modele
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git worktree add -q baza "$(cat unelte/baza.txt)"
+      - uses: actions/download-artifact@v4
+        with: { name: resurse-nou, path: Joc/Resurse }
+      - uses: actions/download-artifact@v4
+        with: { name: resurse-baza, path: baza/Joc/Resurse }
+      - name: Compilare
+        run: |
+          set -o pipefail
+          face() { (cd "$1" && xcodebuild -project Joc/Joc.xcodeproj -scheme JocCeas -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E 'error:|\*\*'); }
+          face .
+          if grep -vE '^#' unelte/masurare.txt | cut -d'|' -f2 | grep -q baza; then face baza; fi
+      - name: Rulări alternate
+        run: |
+          P=build/sim/Build/Products/Release-watchsimulator/JocCeas.app
+          unelte/masoara.sh unelte/masurare.txt "$(cat unelte/runde.txt)" "nou=$PWD/$P" "baza=$PWD/baza/$P"

@@ -166,7 +166,7 @@ final class Joc {
         mod = m; samanta = UInt64.random(in: 0...UInt64.max); rezumat = .init()
         if let s = Captura.samanta { samanta = s }
         var q = p.pregatire(samanta: samanta, mod: m, zi: Magazin.zi)
-        if m == .test { q.samanta = 2024; q.lume = TestPerformanta.lume }
+        if m == .test { q.samanta = 2024; q.lume = Captura.lumeTest ?? TestPerformanta.lume }
         faza = .pregateste
         ecran = .cursa
         let personaj = p.personaj, costum = p.costumAles[personaj], calitate = calitateAleasa, bot = test != nil || Captura.bot

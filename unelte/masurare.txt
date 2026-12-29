@@ -1,0 +1,6 @@
+# nume|aplicație (nou sau baza)|secunde|argumente
+hud-swiftui|nou|20|-ecran cursa -greu 1 -bot 1
+hud-spritekit|nou|20|-ecran cursa -greu 1 -bot 1 -hud sk
+acasa|nou|10|
+cladiri|nou|10|-ecran cladiri
+meniu|nou|10|-ecran meniu
