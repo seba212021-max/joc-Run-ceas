@@ -49,3 +49,31 @@ func cadre(_ a: [String]) {
     FileHandle.standardError.write(Data("maxim: \(maxT) triunghiuri, \(maxD) desene, peste: \(partida.peste)\n".utf8))
     print("[" + iesire.joined(separator: ",\n") + "]")
 }
+
+/// buget <modele> [secunde]: cât se desenează într-o cursă lungă cu botul, pentru fiecare lume care are modele și fiecare treaptă de calitate.
+func buget(_ a: [String]) {
+    let sec = a.count > 1 ? Double(a[1])! : 240
+    var bine = true
+    for l in Lume.allCases where FileManager.default.fileExists(atPath: "\(a[0])/l\(l.rawValue)_cer.zm") {
+        let k = catalog(a[0], Resurse.cursa(lume: l, personaj: l.rawValue, costum: 0))
+        for q in 0...2 {
+            var pr = Pregatire(samanta: 9, lume: l); pr.mod = .test
+            let p = Partida(Cursa(pr), catalog: k, personaj: l.rawValue, costum: 0); p.bot = .perfect(1); p.calitate = q
+            var t = [Int](), d = 0, varf = 0; var s = 0.0, lista = ""
+            while s < sec { p.pas(1.0 / 60); s += 1.0 / 60; t.append(p.triunghiuri)
+                if p.triunghiuri > varf, a.count > 2 {
+                    varf = p.triunghiuri
+                    var n: [String: (Int, Int)] = [:]
+                    for i in p.cadru.instante { let e = k.intrari[i.model]; n[e.nume, default: (0, 0)].0 += 1; n[e.nume]!.1 += e.model.triunghiuri }
+                    for g in p.cadru.grupuri where g.vizibil { let e = k.intrari[g.model]; n[e.nume] = (1, e.model.triunghiuri) }
+                    lista = n.sorted { $0.value.1 > $1.value.1 }.map { "\($0.key)×\($0.value.0)=\($0.value.1)" }.joined(separator: " ")
+                }
+                d = max(d, p.cadru.instante.count + p.cadru.grupuri.filter(\.vizibil).count) }
+            t.sort()
+            let ok = t.last! <= 20_000 && d <= 50 && p.peste == 0; bine = bine && ok
+            print("\(ok ? "✓" : "✗") \(l.nume), treapta \(q): medie \(t.reduce(0, +) / t.count), 99% \(t[t.count * 99 / 100]), maxim \(t.last!) triunghiuri, \(d) desene, peste \(p.peste)")
+            if a.count > 2 { print("   ", lista) }
+        }
+    }
+    exit(bine ? 0 : 1)
+}

@@ -37,10 +37,13 @@ public final class Partida: Spectacol {
         var bomba = -1, sefJos = -1, sefInalt = -1, sefPlin = -1, tinta = -1, obiecte = [Int](), punct = -1, casca = -1, parasuta = -1, scut = -1
     }
     private var m = M()
+    /// Pentru fiecare model, varianta lui de departe (sau tot el, dacă nu are).
+    private var simplu = ContiguousArray<Int>()
     private enum G: Int { case personaj, aur, aur2, particule, confeti, hot, sef, portal, avion, umbre, linii }
 
     public init(_ c: Cursa, catalog k: Catalog, personaj: Int, costum: Int) {
         cursa = c; catalog = k
+        simplu = ContiguousArray(k.intrari.indices.map { let i = k[k.intrari[$0].nume + "_d"]; return i >= 0 ? i : $0 })
         let w = "l\(c.pregatire.lume.rawValue)_", nume = "p\(personaj)_\(costum)"
         atmLume = Teme.atmosfera(c.pregatire.lume)
         func model(_ i: Int) -> ModelZM? { i >= 0 ? k.intrari[i].model : nil }
@@ -139,6 +142,8 @@ public final class Partida: Spectacol {
         if numere[i] >= catalog.intrari[i].copii { peste += 1; return }
         numere[i] += 1; cadru.pune(i, l); triunghiuri += catalog.intrari[i].model.triunghiuri
     }
+    /// Alege varianta simplă dincolo de o distanță care depinde de treapta de calitate.
+    private func pune(_ i: Int, _ l: Loc, departe d: Double) { pune(i >= 0 && d > [10, 16, 22][calitate] ? simplu[i] : i, l) }
     private func umbra(_ x: Float, _ z: Float, _ rx: Float, _ rz: Float, _ y: Float = 0, sol: Float = 0) {
         guard umbra < 24 else { return }
         let k = max(0.35, 1 - (y - sol) * 0.14)
@@ -165,7 +170,7 @@ public final class Partida: Spectacol {
         let i0 = Int(((s - 9) / 20).rounded(.down))
         for i in i0..<(i0 + 6) {
             let z = Double(i) * 20 - s, h = (i &* 2654435761) >> 7 & 0xFFFF
-            let aproape = z < [2, 8, 16][calitate]
+            let aproape = z < (c.hot.activ || c.sef.activ ? 3 : [2, 8, 14][calitate])
             if c.inBonus { pune(aproape ? m.bonus[h % 3] : m.bonusD[h % 3], Loc(V3(0, 0, -Float(z)))) } else {
                 let v = h % 3 + (Int((Double(i) * 20 / Reglaje.punctControl).rounded(.down)) & 1) * 3
                 pune(aproape ? m.drum[v] : m.drumD[v], Loc(V3(0, 0, -Float(z))))
@@ -254,9 +259,9 @@ public final class Partida: Spectacol {
             let p = o.poza(s: s), x = Float(p.x), z = -Float(p.z - s), y = Float(p.y), l = Float(o.lungime)
             switch o.fel {
             case .platforma:
-                pune(m.rampa, Loc(V3(x, 0, z + Float(o.rampa))))
+                pune(m.rampa, Loc(V3(x, 0, z + Float(o.rampa))), departe: d)
                 let n = max(1, Int((l / 8).rounded())), k = l / Float(n)
-                for i in 0..<n where Double(i) * Double(k) + d > -k0(k) && Double(i) * Double(k) + d < 78 { pune(m.platforma, Loc(V3(x, 0, z - Float(i) * k), .unu, V3(1, 1, k / 8))) }
+                for i in 0..<n where Double(i) * Double(k) + d > -k0(k) && Double(i) * Double(k) + d < 78 { pune(m.platforma, Loc(V3(x, 0, z - Float(i) * k), .unu, V3(1, 1, k / 8)), departe: d + Double(Float(i) * k)) }
                 umbra(x, z - l / 2 + 1.5, 1.25, l / 2 + 2.4)
                 continue
             case .groapa:
@@ -296,7 +301,7 @@ public final class Partida: Spectacol {
             } else if o.miscare == .traverseaza {
                 loc.poz.y += 0.12 * sin(timp * 6); loc.scara = V3(o.directie < 0 ? 1 : -1, 1, l / 6); lat = 0
             }
-            pune(idx, loc)
+            pune(idx, loc, departe: d)
             if lat > 0 { umbra(x, z - min(2.2, l / 2), lat, lung, y) }
         }
     }

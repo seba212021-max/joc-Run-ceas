@@ -38,9 +38,11 @@ public enum Resurse {
         var r: [Cerere] = [Cerere(nume: w + "cer", strat: .cer, copii: 1), Cerere(nume: "cer_bonus", strat: .cer, copii: 1)]
         for v in 0..<6 { r.append(Cerere(nume: w + "drum_\(v)", strat: .drum, copii: 2)); r.append(Cerere(nume: w + "drum_\(v)_d", strat: .drum, copii: 5)) }
         for v in 0..<3 { r.append(Cerere(nume: "bonus_\(v)", strat: .drum, copii: 2)); r.append(Cerere(nume: "bonus_\(v)_d", strat: .drum, copii: 5)) }
-        for n in ["jos_0", "inalt_0", "plin_0", "plin_2"] { r.append(Cerere(nume: w + n, strat: .obisnuit, copii: 12)) }
-        r.append(Cerere(nume: w + "rampa", strat: .obisnuit, copii: 4)); r.append(Cerere(nume: w + "platforma", strat: .obisnuit, copii: 10))
-        for n in speciale[lume.rawValue] { r.append(Cerere(nume: w + n, strat: .obisnuit, copii: 10)) }
+        // fiecare obstacol are și o variantă simplă, „_d”, pentru depărtare
+        func doua(_ n: String, _ copii: Int) { for q in ["", "_d"] { r.append(Cerere(nume: w + n + q, strat: .obisnuit, copii: copii)) } }
+        for n in ["jos_0", "inalt_0", "plin_0", "plin_2"] { doua(n, 12) }
+        doua("rampa", 4); doua("platforma", 10)
+        for n in speciale[lume.rawValue] { doua(n, 10) }
         if cuGroapa.contains(lume.rawValue) { r.append(Cerere(nume: w + "groapa", strat: .groapa, copii: 12)) }
         for n in ["o_jos_8", "o_inalt_8", "o_plin_8"] { r.append(Cerere(nume: n, strat: .obisnuit, copii: 8)) }
         for n in ["bomba", "sef_jos", "sef_inalt", "sef_plin"] { r.append(Cerere(nume: n, strat: .obisnuit, copii: 6)) }

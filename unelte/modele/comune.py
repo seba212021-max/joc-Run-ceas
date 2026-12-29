@@ -33,8 +33,8 @@ def particule():
     """0–15 praf, 16–31 scântei, 32–41 foc, 42–47 fum."""
     m = Model("", [(0, 0, 0)] * 48)
     for i in range(48):
-        c, l, n = (("#FFFFFF", .55, 6) if i < 16 else (["#FFE45A", "#FFF6C0"][i % 2], 1, 4) if i < 32 else (["#FF7A1A", "#FFC928", "#FF3B2E"][i % 3], 1, 6) if i < 42 else ("#5B5566", .3, 6))
-        m.sfera((0, 0, 0), 1, c, n=n, m=2 if n == 4 else 3, os=i, lumina=l)
+        c, l, n = (("#FFFFFF", .55, 5) if i < 16 else (["#FFE45A", "#FFF6C0"][i % 2], 1, 4) if i < 32 else (["#FF7A1A", "#FFC928", "#FF3B2E"][i % 3], 1, 6) if i < 42 else ("#5B5566", .3, 6))
+        m.sfera((0, 0, 0), 1, c, n=n, m=3 if n == 6 else 2, os=i, lumina=l)
     return m
 
 
@@ -335,7 +335,10 @@ def cer(sus, mijloc, orizont, jos=None, siluete=None, nori=None, soare=None, ste
             x, y, z = m.v[i]; u = math.degrees(math.atan2(abs(x), z)); h = math.degrees(math.atan2(y, math.hypot(x, z)))
             if u < 44 and -12 < h < 50: return True
         return False
-    m.t = [t for t in m.t if vede(t)]; m.fara_umbra = set()
+    from mathutils import Vector
+    def spre_noi(t):      # fețele din spatele norilor și siluetelor nu se văd niciodată
+        a, b, c = (Vector(m.v[i]) for i in t); return (b - a).cross(c - a).dot(a + b + c) < 0
+    m.t = [t for t in m.t if vede(t) and spre_noi(t)]; m.fara_umbra = set()
     fol = sorted({i for t in m.t for i in t}); nou = {v: i for i, v in enumerate(fol)}
     for k in ("v", "n", "c", "m", "os"): l = getattr(m, k); setattr(m, k, [l[i] for i in fol])
     m.t = [[nou[i] for i in t] for t in m.t]
@@ -347,7 +350,7 @@ def lista():
     r = [("aur", aur, (AUR,), f), ("aur2", aur, (AUR2,), f), ("umbre", umbre, (), f), ("particule", particule, (), f), ("confeti", confeti, (), f), ("linii", linii, (), f), ("scut", scut, (), f),
          ("put_magnet", magnet, (), j), ("put_casca", casca, (), j), ("casca", casca, (True,), j), ("put_aurDublu", aur_dublu, (), j), ("put_avion", avion_putere, (), j), ("put_scorDublu", scor_dublu, (), j),
          ("cheie", cheie, (), j), ("diamant", diamant, (), j), ("portal", portal, (), j), ("bomba", bomba, ("#E0243C",), j), ("bomba_albastra", bomba, ("#2F8CFF", True), j), ("tinta", tinta, (), f), ("sef_jos", sef_jos, (), f), ("sef_inalt", sef_inalt, (), f), ("sef_plin", sef_plin, (), j),
-         ("avion", avion, (), j), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.75)),
+         ("avion", avion, (), j), ("parasuta", parasuta, (), dict(coace=False)), ("ciordila", ciordila, (), dict(raze=48, distanta=1.0, tarie=.7, sol=False, det=.5)),
          ("o_jos_8", hot_jos, (), dict(raze=32, fix=True)), ("o_plin_8", hot_plin, (), dict(raze=32, fix=True)), ("o_inalt_8", hot_inalt, (), dict(raze=32, fix=True)), ("punct", arc_punct, (), dict(raze=32, fix=True))]
     for v in range(3):
         r += [(f"bonus_{v}", drum_bonus, (v,), dict(raze=32, sol=False, fix=True, det=.75)), (f"bonus_{v}_d", drum_bonus, (v,), dict(raze=24, sol=False, det=.5, fix=True))]

@@ -1,4 +1,4 @@
-import QuartzCore
+import Foundation
 import Regie
 import RunnerCore
 import SceneKit
@@ -39,13 +39,13 @@ final class Motor: NSObject, SCNSceneRendererDelegate {
         lacat.unlock()
         for f in c { f(self) }
         guard let s = spectacol else { return }
-        let t0 = CACurrentMediaTime()
+        let t0 = DispatchTime.now().uptimeNanoseconds
         let dt = ultimul == 0 ? 1.0 / 60 : min(0.1, max(0, timp - ultimul))
         ultimul = timp
         masuratoare?.cadru(la: timp)
         if !oprit { s.pas(dt) }
         randare.aplica(s.cadru)
-        msLucru = (CACurrentMediaTime() - t0) * 1000
+        msLucru = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
         dupaCadru?(self, dt)
     }
 }

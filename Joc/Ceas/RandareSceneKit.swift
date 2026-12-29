@@ -1,6 +1,7 @@
 import Regie
 import SceneKit
 import simd
+import UIKit
 
 /// Desenează un `Cadru` cu SceneKit. Toate nodurile se creează la încărcare; în cursă doar se mută, se arată sau se ascund.
 final class RandareSceneKit: GameRenderer {
