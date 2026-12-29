@@ -21,8 +21,7 @@ IFS='|' read -r _ a _ _ < "$OUT/lista"; pune "$a" "$@"
 for k in 1 2 3; do lim 200 xcrun simctl launch --terminate-running-process "$D" "$ID" -captura 1 >/dev/null && break; done; sleep 25
 for i in $(seq "$RUNDE"); do
   # fiecare rundă începe cu altă variantă, iar cele pare merg invers, ca nicio variantă să nu aibă mereu același loc
-  N=$(wc -l < "$OUT/lista"); K=$(((i - 1) / 2 * 3 % N)); { tail -n +$((K + 1)) "$OUT/lista"; head -n "$K" "$OUT/lista"; } > "$OUT/runda"
-  if [ $((i % 2)) = 0 ]; then tail -r "$OUT/runda" > "$OUT/invers"; mv "$OUT/invers" "$OUT/runda"; fi
+  N=$(wc -l < "$OUT/lista"); K=$(((i - 1) / 2 * 3 % N)); awk -v k="$K" -v inv=$((i % 2 == 0)) '{ l[NR - 1] = $0 } END { for (j = 0; j < NR; j++) print l[(k + (inv ? NR - 1 - j : j)) % NR] }' "$OUT/lista" > "$OUT/runda"
   while IFS='|' read -r nume a sec arg <&3; do
     pune "$a" "$@"; F="$(xcrun simctl get_app_container "$D" "$ID" data)/Documents/raport.json"; rm -f "$F"
     # shellcheck disable=SC2086

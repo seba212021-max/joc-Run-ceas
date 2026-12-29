@@ -59,7 +59,7 @@ enum Captura {
     }
     /// Scrie fiecare schimbare de ecran în Documents/ecrane.txt, ca CI-ul să vadă ce ecran a fost fotografiat.
     static func noteaza(_ e: Ecran) {
-        guard activa else { return }
+        guard activa, !plimba else { return }
         let f = URL.documentsDirectory.appending(path: "ecrane.txt"), vechi = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
         try? (vechi + "\(e)\n").write(to: f, atomically: true, encoding: .utf8)
     }

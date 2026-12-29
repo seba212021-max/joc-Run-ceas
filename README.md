@@ -43,7 +43,8 @@ Nu e un singur buton: semnarea mai cere câteva clicuri în WatchBridge. Jocul t
 
 1. Încarcă ceasul peste 50% și oprește Low Power Mode.
 2. Pe ceas: Meniu > Setări > Test performanță > **Test de 2 minute**, apoi cel de **10 minute**.
-3. Pe iPhone, în Zori, deschide raportul, apasă **Copiază** și trimite-l lui Claude.
+3. În același loc: **Grafica veche / nouă**, 6 minute. Compară singur grafica veche cu fiecare îmbunătățire.
+4. Pe iPhone, în Zori, deschide raportul, apasă **Copiază** și trimite-l lui Claude.
 
 ## Dacă ceva nu merge
 

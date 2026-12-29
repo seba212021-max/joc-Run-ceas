@@ -17,7 +17,8 @@ VERSIUNE NOUA A JOCULUI
   Apoi porneste Reinnoieste.
 
 TESTUL DE PERFORMANTA
-  Pe ceas: Meniu > Setari > Test performanta. Raportul apare in Zori pe iPhone:
+  Pe ceas: Meniu > Setari > Test performanta: 2 minute, 10 minute si
+  "Grafica veche / noua". Rapoartele apar in Zori pe iPhone:
   apasa Copiaza si da-i-l lui Claude.
 
 Apple ID-ul si parola le scrii doar in programul de semnare, nicaieri altundeva.
