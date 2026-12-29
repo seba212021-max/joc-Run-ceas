@@ -60,6 +60,20 @@ def fragment():
     m = Model(""); m.placa((0, 0, 0), p, .2, "#B48CFF", r=.02, luciu=.8); return m
 
 
+def podium():
+    """Ecranul Personaje: fundal cu o pată de lumină și un podium cu margine aurie. Personajul stă la y = 0."""
+    m = Model(""); a, b = hexa("#0B0B13"), hexa("#4A4180")
+    inele = [(0, 1), (1.2, .92), (2.4, .62), (3.8, .28), (5.5, .08), (14, 0)]
+    for (r0, k0), (r1, k1) in zip(inele, inele[1:]):
+        m.strung((0, 1.1, 6), [(r1, 0), (r0, .0001)], b, n=28, rot=(-90, 0, 0), capace=False, lumina=1, luciu=0,
+                 grad=lambda p, n, r0=r0, k0=k0, r1=r1, k1=k1: tuple(x + (y - x) * (k0 + (k1 - k0) * min(1, max(0, (math.hypot(p.x, p.y - 1.1) - r0) / (r1 - r0)))) for x, y in zip(a, b)))
+    m.strung((0, 0, 0), [(1.28, -.62), (1.28, -.34), (1.18, -.30)], "#211F38", n=36, capace=False, luciu=.5, unghi=30)
+    m.strung((0, 0, 0), [(1.18, -.30), (1.05, -.30), (1.05, -.09)], "#2C2949", n=36, capace=False, luciu=.5, unghi=30)
+    m.strung((0, 0, 0), [(1.05, -.09), (1.08, -.05), (1.05, -.01), (0.95, 0)], "#FFC94A", n=36, capace=False, luciu=1, unghi=60, lumina=0)
+    m.strung((0, 0, 0), [(0.95, 0), (.55, .0001), (0, .0002)], "#4B4578", n=36, capace=False, luciu=.3, grad=lambda p, n: tuple(x + (y - x) * min(1, math.hypot(p.x, p.z) / 0.95) for x, y in zip(hexa("#6B62A8"), hexa("#38335C"))))
+    return m
+
+
 def lista():
     j = dict(raze=48, distanta=.8, tarie=.6, sol=False)
-    return [(f"cufar_{i}", cufar, (i,), j) for i in range(3)] + [("ic_aur", moneda, (), j), ("ic_diamant", diamant, (), j), ("ic_cheie", cheie, (), j), ("ic_fragment", fragment, (), j)]
+    return [("podium", podium, (), dict(coace=False))] + [(f"cufar_{i}", cufar, (i,), j) for i in range(3)] + [("ic_aur", moneda, (), j), ("ic_diamant", diamant, (), j), ("ic_cheie", cheie, (), j), ("ic_fragment", fragment, (), j)]
