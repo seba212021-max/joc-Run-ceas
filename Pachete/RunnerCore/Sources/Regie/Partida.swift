@@ -393,9 +393,16 @@ public final class Partida: Spectacol {
             if dt > 0, Int(timp * 14) % 2 == 0 { praf.arunca(.foc, 2, la: p + V3(0, 3, 0), viteza: 4, sus: 3, marime: 0.7, viata: 0.4, greutate: 2, creste: 0.6); praf.arunca(.fum, 1, la: p + V3(0, 3, 0), viteza: 2, sus: 3, marime: 0.8, viata: 0.8, greutate: 0, creste: 1) }
         } else if b.pleaca > 0 { p.y += 2.5 * pow(1.5 - Float(b.pleaca), 2) }
         let q = Q4(euler: r), piv = catalog.intrari[cadru.grupuri[g].model].model.oase
-        let misc: [V3] = [.zero, V3(0, 0, timp * 16), V3(0, 0.35 * sin(timp * 2.2), 0), V3(0.12 * sin(timp * 5), 0, 0), V3(0.05 * sin(timp * 4), .pi * 0 + 0.35 * sin(timp * 1.6), 0.1 * sin(timp * 7))]
+        func misc(_ i: Int) -> V3 {
+            switch i {
+            case 1: V3(0, 0, timp * 16)
+            case 2: V3(0, 0.35 * sin(timp * 2.2), 0)
+            case 3: V3(0.12 * sin(timp * 5), 0, 0)
+            default: V3(0.05 * sin(timp * 4), 0.35 * sin(timp * 1.6), 0.1 * sin(timp * 7))
+            }
+        }
         for i in 0..<min(piv.count, 5) {
-            cadru.grupuri[g].oase[i] = Loc(p + q.roteste(piv[i]), i == 0 ? q : q.ori(Q4(euler: misc[i])))
+            cadru.grupuri[g].oase[i] = Loc(p + q.roteste(piv[i]), i == 0 ? q : q.ori(Q4(euler: misc(i))))
         }
         umbra(p.x, z, 2.1, 2.6, p.y)
         // avariat: fum

@@ -99,3 +99,27 @@ func vitrina(_ a: [String]) {
     }
     print("[" + iesire.joined(separator: ",\n") + "]")
 }
+
+/// alocari <modele>: câte cereri de memorie face cursa după primul minut. Se pornește din unelte/alocari.sh, care numără.
+func alocari(_ a: [String]) {
+    typealias Numar = @convention(c) () -> Int
+    #if os(Linux)
+    guard let s = dlsym(nil, "alocari_pana_acum") else { print("Pornește cu unelte/alocari.sh"); exit(2) }
+    let numar = unsafeBitCast(s, to: Numar.self)
+    if a.count > 1, let u = dlsym(nil, "alocari_urmareste") { urmareste = unsafeBitCast(u, to: (@convention(c) (Int32) -> Void).self) }
+    var bine = true
+    for l in Lume.allCases {
+        var pr = Pregatire(samanta: 9, lume: l); pr.mod = .test
+        let p = Partida(Cursa(pr), catalog: catalog(a[0], Resurse.cursa(lume: l, personaj: l.rawValue, costum: 0)), personaj: l.rawValue, costum: 0); var b = Bot.perfect(1), aleBotului = 0
+        // botul caută drumul cu solverul și cere memorie; el nu există într-o cursă obișnuită, deci se scade
+        func cadru() { let x = numar(); b.pas(p.cursa); aleBotului += numar() - x; p.pas(1.0 / 60) }
+        for _ in 0..<3600 { cadru() }; aleBotului = 0
+        if a.count > 1 { urmareste?(Int32(a[1])!) }
+        let n = numar(); for _ in 0..<18_000 { cadru() }; let k = numar() - n - aleBotului
+        urmareste?(0); bine = bine && k == 0
+        print("\(k == 0 ? "✓" : "✗") \(l.nume): \(k) alocări în 18000 de cadre" + (p.cursa.faza == .alearga ? "" : " (cursa s-a oprit)"))
+    }
+    exit(bine ? 0 : 1)
+    #endif
+}
+nonisolated(unsafe) var urmareste: (@convention(c) (Int32) -> Void)?

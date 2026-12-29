@@ -49,6 +49,8 @@ jobs:
       - name: Cel mult 20.000 de triunghiuri și 50 de desene, în toate lumile și treptele
         working-directory: Pachete/RunnerCore
         run: swift build -c release --product unealta && .build/release/unealta buget ../../Joc/Resurse/Modele 900
+      - name: 0 alocări de memorie pe cadru în cursă
+        run: unelte/alocari.sh Joc/Resurse/Modele
 
   trasee:
     runs-on: ubuntu-latest

@@ -47,8 +47,8 @@ public final class Cursa {
     public private(set) var cufere = 0
     public private(set) var continuari = 0
     /// Timp rămas pentru fiecare power-up și durata cu care a pornit.
-    public private(set) var puteri = [0.0, 0.0, 0.0, 0.0, 0.0]
-    public private(set) var durate = [1.0, 1.0, 1.0, 1.0, 1.0]
+    public private(set) var puteri = [Double](repeating: 0, count: 5)
+    public private(set) var durate = [Double](repeating: 1, count: 5)
     public private(set) var parasuta = 0.0
     public private(set) var invincibil = 0.0
     public private(set) var hot = Hot()

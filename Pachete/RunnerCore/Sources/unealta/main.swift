@@ -77,5 +77,6 @@ case "economie":    // unealta economie <slab|mediu|bun>: de la zero până la p
 case "cadre": cadre(Array(arg.dropFirst(2)))
 case "vitrina": vitrina(Array(arg.dropFirst(2)))
 case "buget": buget(Array(arg.dropFirst(2)))
+case "alocari": alocari(Array(arg.dropFirst(2)))
 default: print("unealta trasee <câte> [lumea]")
 }

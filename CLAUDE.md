@@ -7,6 +7,7 @@ Răspunsurile către utilizator sunt în română, scurte, bune de citit pe tele
 - `unelte/trasee.sh 10000` – 10.000 de trasee pe lume, verificate de solver.
 - `unelte/resurse.sh` – construiește toate modelele și sunetele în `Joc/Resurse` (cere `pip install bpy==5.3.1 numpy imageio-ffmpeg`).
 - `cd Pachete/RunnerCore && .build/release/unealta buget <modele> 900` – triunghiuri și desene, toate lumile și treptele. Alte comenzi: `economie`, `curse`, `arata`, `cadre`, `vitrina`.
+- `unelte/alocari.sh <modele>` – 0 alocări pe cadru în cursă (după `build -c release`).
 - `unelte/previz/` – desenează cadrele în Chromium cu aceleași formule ca pe ceas; te uiți la imagini înainte de CI.
 - Aplicația se compilează doar pe macOS, deci în CI (`.github/workflows/joc.yml`). Capturile și build-ul ultimei rulări ajung în pre-release-ul `lucru`. `[lansare]` în mesajul commitului publică o versiune adevărată.
 
