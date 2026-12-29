@@ -31,6 +31,7 @@ final class Motor: NSObject, SCNSceneRendererDelegate, @unchecked Sendable {
         randare.foloseste(set)
         uitaTimpul()
     }
+    var cursaCurenta: Cursa? { (spectacol as? Partida)?.cursa }
     /// După o pauză, timpul dintre cadre nu se socotește.
     func uitaTimpul() { ultimul = 0; colector?.intrerupe() }
 

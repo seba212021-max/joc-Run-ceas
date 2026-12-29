@@ -26,7 +26,7 @@ struct Raport: Codable, Equatable {
     }
     var data = "", versiune = "", ceas = "", watchOS = "", simulator = false, ecran = "", treapta = "", lume = ""
     var total: Cifre, ultimulMinut: Cifre
-    var msProcesorPeCadru = 0.0, msProcesorMaxim = 0.0, triunghiuriMaxim = 0, deseneMaxim = 0, memorieMaximaMB = 0.0
+    var msProcesorPeCadru = 0.0, msProcesorToatePeCadru = 0.0, msProcesorMaxim = 0.0, triunghiuriMaxim = 0, deseneMaxim = 0, memorieMaximaMB = 0.0
     var temperaturaLaStart = "", temperaturaMaxima = "", lowPower = false, intreruperi = 0
     var trecut = false
 }
@@ -57,6 +57,7 @@ final class TestPerformanta {
             j.motor.cere { ($0.spectacol as? Partida)?.calitate = t }; j.antialias = t
             try? await Task.sleep(for: .seconds(1.5)); if Task.isCancelled { return }
             let c = Colector(); c.durataTinta = sec; j.motor.cere { $0.colector = c }
+            let procesor = Self.secundeProcesor
             var mem = 0.0, cald = start, intreruperi = 0, ultim = 0, grad = ProcessInfo.processInfo.thermalState.rawValue
             while true {
                 try? await Task.sleep(for: .milliseconds(500)); if Task.isCancelled { j.motor.cere { $0.colector = nil }; return }
@@ -73,7 +74,7 @@ final class TestPerformanta {
                     r.simulator = true
                     #endif
                     r.ecran = "\(Int(e.screenBounds.width * e.screenScale))x\(Int(e.screenBounds.height * e.screenScale)) px"; r.treapta = Setari.trepte[t]; r.lume = Self.lume.nume
-                    r.msProcesorPeCadru = (d.ms / Double(max(1, d.n)) * 1000).rounded() / 1000; r.msProcesorMaxim = (d.msMax * 100).rounded() / 100; r.triunghiuriMaxim = d.tri; r.deseneMaxim = d.des; r.memorieMaximaMB = (mem * 10).rounded() / 10
+                    r.msProcesorPeCadru = (d.ms / Double(max(1, d.n)) * 1000).rounded() / 1000; r.msProcesorToatePeCadru = ((Self.secundeProcesor - procesor) * 1e6 / Double(max(1, d.n))).rounded() / 1000; r.msProcesorMaxim = (d.msMax * 100).rounded() / 100; r.triunghiuriMaxim = d.tri; r.deseneMaxim = d.des; r.memorieMaximaMB = (mem * 10).rounded() / 10
                     r.temperaturaLaStart = start; r.temperaturaMaxima = cald; r.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled; r.intreruperi = intreruperi
                     r.trecut = r.total.trecut && r.ultimulMinut.trecut
                     raport = r; gata(r); return
@@ -86,6 +87,8 @@ final class TestPerformanta {
     private func citeste(_ j: Joc, _ c: Colector) async -> Date2 {
         await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: Date2(total: c.total, minut: c.minut, ms: c.ms, msMax: c.msMax, n: c.n, tri: c.triunghiuri, des: c.desene)) } }
     }
+    /// Tot timpul de procesor folosit de aplicație, pe toate firele.
+    static var secundeProcesor: Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
     static var memorieMB: Double {
         var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
@@ -127,7 +130,7 @@ struct RandRaport: View {
         Cartonas {
             VStack(alignment: .leading, spacing: 3) {
                 HStack { Text("\(z(r.total.fps)) fps").font(.joc(22, .black)).foregroundStyle(r.trecut ? .green : Cul.aur); Spacer(); Text(r.trecut ? "TRECUT" : "SUB PRAG").font(.joc(12, .black)).foregroundStyle(r.trecut ? .green : Cul.aur) }
-                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% din cadre sub", "\(z(r.total.p95ms)) ms"), ("99% din cadre sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("procesor pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).foregroundStyle(.white.opacity(0.75)); Spacer(); Text(b).foregroundStyle(.white) }.font(.joc(12, .bold)) }
+                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% din cadre sub", "\(z(r.total.p95ms)) ms"), ("99% din cadre sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor pe cadru", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).foregroundStyle(.white.opacity(0.75)); Spacer(); Text(b).foregroundStyle(.white) }.font(.joc(12, .bold)) }
                 if r.simulator { Text("Simulator: nu dovedește nimic despre ceas.").font(.joc(12, .bold)).foregroundStyle(Cul.aur) }
             }
         }

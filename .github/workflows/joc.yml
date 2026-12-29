@@ -79,6 +79,7 @@ jobs:
           W=build/ipa/Payload/JocTelefon.app/Watch/JocCeas.app
           { test -f $W/JocCeas; file $W/JocCeas | sed 's/^.*Payload/Payload/'; ls $W/Resurse/Modele | wc -l; du -sh $W; ls -l JocCeas.ipa; } | tee rezultate/ipa.txt
           ! unzip -l JocCeas.ipa | grep -i mobileprovision
+          JOC_TEST=1 JOC_ECHIPA=AAAAAAAAAA pachet-acasa/Instaleaza-pe-Mac.command
       - name: Series 10, 46 mm, în simulator
         timeout-minutes: 30
         run: unelte/simulator.sh build/sim/Build/Products/Release-watchsimulator/JocCeas.app rezultate
@@ -116,3 +117,30 @@ jobs:
       - if: ${{ contains(github.event.head_commit.message, '[lansare]') && needs.apple.result == 'success' && needs.logica.result == 'success' && needs.trasee.result == 'success' && needs.buget.result == 'success' }}
         run: |
           gh release create "zori-$GITHUB_RUN_NUMBER" pachet/* rezultate/*.png rezultate/*.json --target "$GITHUB_SHA" --latest --title "Zori – build $GITHUB_RUN_NUMBER" --notes "$(printf '%s\n\nBuild nesemnat (iPhone + Apple Watch). 60 fps: neverificat pe ceas. Pașii de instalare sunt în README.' "$(printf %s "$MESAJ" | head -1 | sed 's/\[lansare\]//')")"
+
+  # Ce se poate încerca pe Windows fără telefon și ceas: comanda de descărcare, Instaleaza, Reinnoieste și mesajele lor.
+  windows:
+    needs: [apple, publicare]
+    if: ${{ !cancelled() && needs.apple.result == 'success' && needs.publicare.result == 'success' }}
+    runs-on: windows-latest
+    env: { JOC_TEST: '1', JOC_SURSA: "https://github.com/${{ github.repository }}/releases/download/lucru" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarcă și pregătește într-un folder cu spații și diacritice
+        shell: powershell
+        run: |
+          $env:JOC_FOLDER = Join-Path $env:RUNNER_TEMP ('Jocul meu ' + [char]0x0103 + [char]0x0219)
+          $s = Get-Content -Raw descarca.ps1; Invoke-Expression $s
+          Set-Content "$env:JOC_FOLDER\Setari\instalari.txt" '2027-01-02 10:30 instaleaza'
+          Get-ChildItem $env:JOC_FOLDER | Format-Table Name, Length; Get-Content "$env:JOC_FOLDER\CITESTE.txt"
+          foreach ($a in 'Instaleaza', 'Reinnoieste') {
+            $r = cmd /c "`"$env:JOC_FOLDER\$a.cmd`" < nul" 2>&1 | Out-String; $r
+            if ($LASTEXITCODE -ne 0 -or $r -notmatch 'Jocul este intreg' -or $r -notmatch 'WatchBridge 0.1.10 este pregatit' -or $r -notmatch 'Nu vad iPhone-ul') { throw "$a nu a mers" }
+          }
+          if ($r -notmatch '09.01.2027, 10:30') { throw 'Data semnaturii nu e citita bine' }
+          Invoke-Expression $s
+          if ((Get-Content "$env:JOC_FOLDER\Setari\instalari.txt") -notmatch '2027' -or -not (Test-Path "$env:JOC_FOLDER\Unelte\WatchBridge-0.1.10\WatchBridge.exe")) { throw 'Actualizarea a sters setarile' }
+          Set-Content "$env:JOC_FOLDER\JocCeas.ipa" 'stricat'
+          $r = cmd /c "`"$env:JOC_FOLDER\Instaleaza.cmd`" < nul" 2>&1 | Out-String; $r
+          if ($r -notmatch 'este stricat') { throw 'Nu a vazut fisierul stricat' }
+          exit 0

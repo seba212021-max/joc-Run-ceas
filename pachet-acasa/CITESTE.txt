@@ -1,0 +1,24 @@
+ZORI - jocul pentru Apple Watch
+
+PRIMA DATA
+  1. Instaleaza "Apple Devices" din Microsoft Store si deschide-l.
+  2. Leaga iPhone-ul prin cablu, deblocheaza-l si apasa "Ai incredere".
+  3. Dublu-click pe Instaleaza si urmeaza pasii din fereastra.
+
+LA FIECARE 7 ZILE
+  Leaga iPhone-ul si da dublu-click pe Reinnoieste.
+  NU sterge jocul inainte: progresul sta in el. Foloseste acelasi Apple ID.
+  Reinnoieste verifica tot si deschide programul de semnare; acolo mai ai de
+  apasat cateva butoane. Nu exista inca o cale sigura cu un singur click.
+
+VERSIUNE NOUA A JOCULUI
+  Deschide Windows PowerShell si lipeste comanda:
+  irm https://raw.githubusercontent.com/seba212021-max/joc-Run-ceas/verificare/descarca.ps1 | iex
+  Apoi porneste Reinnoieste.
+
+TESTUL DE PERFORMANTA
+  Pe ceas: Meniu > Setari > Test performanta. Raportul apare in Zori pe iPhone:
+  apasa Copiaza si da-i-l lui Claude.
+
+Apple ID-ul si parola le scrii doar in programul de semnare, nicaieri altundeva.
+Pe Mac: Proiect/pachet-acasa/Instaleaza-pe-Mac.command

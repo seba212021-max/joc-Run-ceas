@@ -19,3 +19,15 @@ pauza|14|-ecran cursa -bot 1 -samanta 11 -salt 20 -stare pauza
 final|14|-ecran cursa -bot 1 -samanta 11 -salt 60 -stare rezumat
 greu|16|-ecran cursa -bot 1 -greu 1 -salt 40
 perf|34|-ecran perf
+perf-hud-sk|34|-ecran perf -hud sk
+lume-1|14|-ecran cursa -bot 1 -lume 1 -personaj 1 -samanta 11 -salt 26
+lume-2|14|-ecran cursa -bot 1 -lume 2 -personaj 2 -samanta 11 -salt 32
+lume-3|14|-ecran cursa -bot 1 -lume 3 -personaj 3 -samanta 11 -salt 38
+lume-4|14|-ecran cursa -bot 1 -lume 4 -personaj 4 -samanta 11 -salt 44
+lume-5|14|-ecran cursa -bot 1 -lume 5 -personaj 5 -samanta 11 -salt 50
+lume-6|14|-ecran cursa -bot 1 -lume 6 -personaj 6 -samanta 11 -salt 56
+lume-7|14|-ecran cursa -bot 1 -lume 7 -personaj 7 -samanta 11 -salt 62
+lume-8|14|-ecran cursa -bot 1 -lume 8 -personaj 8 -samanta 11 -salt 68
+lume-9|14|-ecran cursa -bot 1 -lume 9 -personaj 9 -samanta 11 -salt 74
+cladiri-9|10|-ecran cladiri -lume 9 -facilitate 1
+acasa-5|10|-lume 5

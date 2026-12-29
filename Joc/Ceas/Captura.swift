@@ -9,6 +9,7 @@ enum Captura {
     static let samanta = intreg("samanta").map { UInt64($0) }, salt = activa && d.object(forKey: "salt") != nil ? d.double(forKey: "salt") : nil
     static let bot = activa && d.bool(forKey: "bot"), facilitate = intreg("facilitate"), parte = intreg("parte"), aa = intreg("aa")
     static let ecran = activa ? d.string(forKey: "ecran") : nil, stare = activa ? d.string(forKey: "stare") : nil
+    static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
 
     /// Un progres de probă: „nou”, „mijloc” sau „tot”.

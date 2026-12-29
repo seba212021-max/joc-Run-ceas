@@ -2,7 +2,7 @@
 # Rulare in Windows PowerShell:
 #   irm https://raw.githubusercontent.com/seba212021-max/joc-Run-ceas/verificare/descarca.ps1 | iex
 # Alt folder: scrie intai  $env:JOC_FOLDER = 'D:\Jocuri\JocCeas'
-# Rulat din nou, actualizeaza jocul si proiectul. Subfolderul "Setari" nu este atins niciodata.
+# Rulat din nou, actualizeaza jocul si proiectul. Subfolderele "Setari" si "Unelte" nu sunt atinse niciodata.
 # Nu cere Apple ID sau parola si nu instaleaza programe. Textele sunt fara diacritice, ca sa arate bine in orice consola.
 # Pentru teste: JOC_SURSA schimba adresa, JOC_TEST=1 nu deschide folderul si lasa erorile sa se vada.
 
@@ -51,9 +51,13 @@ function Get-JocCeas {
         Move-Item -LiteralPath (Join-Path $nou 'Proiect') -Destination $vechi
         Move-Item -Force -LiteralPath (Join-Path $nou 'JocCeas.ipa') -Destination (Join-Path $folder 'JocCeas.ipa')
         New-Item -ItemType Directory -Force -Path (Join-Path $folder 'Setari') | Out-Null
+        foreach ($f in 'Instaleaza.cmd', 'Reinnoieste.cmd', 'CITESTE.txt') {
+            $de = Join-Path $vechi "pachet-acasa\$f"
+            if (Test-Path -LiteralPath $de) { Copy-Item -Force -LiteralPath $de -Destination (Join-Path $folder $f) }
+        }
 
         Write-Host "`n  Gata, fisierele sunt verificate." -ForegroundColor Green
-        Write-Host '  Pasii de instalare: Proiect\README.md'
+        Write-Host '  Acum da dublu-click pe Instaleaza (sau pe Reinnoieste, daca jocul e deja pe ceas).'
         Write-Host ''
     } finally { Remove-Item -Recurse -Force -LiteralPath $nou -ErrorAction SilentlyContinue }
     if (-not $env:JOC_TEST) { Invoke-Item -LiteralPath $folder }

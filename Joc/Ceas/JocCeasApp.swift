@@ -71,6 +71,7 @@ struct VedereScena: WKInterfaceObjectRepresentable {
         v.autoenablesDefaultLighting = false
         v.isPlaying = true
         v.loops = true
+        if Captura.hudSK { v.overlaySKScene = AfisajSpriteKit(motor, WKInterfaceDevice.current().screenBounds.size) }
         return v
     }
     func updateWKInterfaceObject(_ v: WKInterfaceSCNScene, context: Context) { if v.antialiasingMode != mod { v.antialiasingMode = mod } }

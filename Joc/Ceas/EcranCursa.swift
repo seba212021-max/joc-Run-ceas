@@ -19,7 +19,7 @@ struct EcranCursa: View {
                 .focusable(joc.p.setari.coroana).focused($focus)
                 .digitalCrownRotation($roata, from: -1_000_000, through: 1_000_000, sensitivity: .low, isContinuous: true, isHapticFeedbackEnabled: false)
                 .onChange(of: roata) { _, v in joc.coroana(v) }
-            if joc.faza == .alearga || joc.faza == .pregateste { Sus(joc: joc); Puterile(a: joc.afisaj); Mijloc(a: joc.afisaj) }
+            if joc.faza == .alearga || joc.faza == .pregateste { if !Captura.hudSK { Sus(joc: joc); Puterile(a: joc.afisaj) }; Mijloc(a: joc.afisaj) }
             Fulger(a: joc.afisaj)
             switch joc.faza {
             case .pauza: Pauza(joc: joc)
