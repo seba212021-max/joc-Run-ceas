@@ -78,3 +78,12 @@ public final class Depozit: @unchecked Sendable {
         try fm.moveItem(at: temporar, to: principal)
     }
 }
+
+/// Citește data de expirare din profilul de semnare (un plist aflat în interiorul unui fișier semnat).
+public enum Profil {
+    public static func expirare(_ d: Data) -> Date? {
+        guard let a = d.range(of: Data("<?xml".utf8)), let b = d.range(of: Data("</plist>".utf8), in: a.lowerBound..<d.endIndex) else { return nil }
+        let p = try? PropertyListSerialization.propertyList(from: d[a.lowerBound..<b.upperBound], options: [], format: nil) as? [String: Any]
+        return p?["ExpirationDate"] as? Date
+    }
+}

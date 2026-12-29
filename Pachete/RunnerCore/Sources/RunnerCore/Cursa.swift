@@ -107,6 +107,7 @@ public final class Cursa {
 
     /// Cheile se plătesc în afara cursei; aici doar se reia alergarea.
     public var costContinuare: Int? {
+        if pregatire.mod == .tutorial { return faza == .lovit ? 0 : nil }      // în tutorial te ridici mereu, gratis
         guard faza == .lovit, continuari < Reglaje.costContinuare.count, pregatire.mod != .contratimp else { return nil }
         return continuari == 0 && pregatire.avantaj == .continuareGratis ? 0 : Reglaje.costContinuare[continuari]
     }

@@ -12,13 +12,13 @@ xcrun simctl boot "$D"; lim 420 xcrun simctl bootstatus "$D" -b >/dev/null || ec
 lim 180 xcrun simctl install "$D" "$APP"
 DATE="$(xcrun simctl get_app_container "$D" "$ID" data)/Documents"
 lanseaza() { for k in 1 2 3; do lim 200 xcrun simctl launch --terminate-running-process "$D" "$ID" "$@" >/dev/null && return 0; echo "lansarea a expirat ($k)"; done; return 1; }
-lanseaza -captura 1; sleep 12      # prima pornire încălzește simulatorul
+lanseaza -captura 1; sleep 15      # prima pornire încălzește simulatorul
 grep -vE '^\s*(#|$)' "$LISTA" > "$OUT/.lista"
 while IFS='|' read -r nume secunde arg <&3; do
-  rm -f "$DATE/proba.json"; # shellcheck disable=SC2086
+  rm -f "$DATE/raport.json"; # shellcheck disable=SC2086
   lanseaza -captura 1 $arg; sleep "$secunde"
   lim 60 xcrun simctl io "$D" screenshot "$OUT/$nume.png" >/dev/null 2>&1 || { echo "captura $nume a eșuat"; exit 1; }
-  if [ -f "$DATE/proba.json" ]; then cp "$DATE/proba.json" "$OUT/$nume.json"; echo "$nume: $(cat "$OUT/$nume.json")"; else echo "$nume"; fi
+  if [ -f "$DATE/raport.json" ]; then cp "$DATE/raport.json" "$OUT/$nume.json"; echo "$nume: $(cat "$OUT/$nume.json")"; else echo "$nume"; fi
 done 3< "$OUT/.lista"
 rm -f "$OUT/.lista"
 lim 90 xcrun simctl spawn "$D" log show --last 15m --predicate 'process == "JocCeas"' 2>/dev/null | grep -iE 'shader|scenekit|metal|fatal' | grep -iE 'error|fail|fatal' | sort -u -k4 | head -20 > "$OUT/erori.txt" || true

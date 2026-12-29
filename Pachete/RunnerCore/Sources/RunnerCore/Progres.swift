@@ -21,12 +21,14 @@ public struct Progres: Codable, Equatable, Sendable {
     public var ziCufar = 0, ziProvocare = 0
     public var curse = 0, total = [Int](repeating: 0, count: Contor.allCases.count)
     public var tutorialFacut = false
-        public var setari = Setari()
+    public var setari = Setari()
 
     public struct Setari: Codable, Equatable, Sendable {
         public var sunet = true, muzica = true, vibratii = true, coroana = false
         /// `nil` = alege jocul singur.
         public var calitate: Int? = nil
+        /// Treapta găsită de testul scurt de la prima pornire.
+        public var calitateMasurata: Int? = nil
         public init() {}
         public init(from d: Decoder) throws {
             let c = try d.container(keyedBy: CodingKeys.self)
@@ -34,7 +36,8 @@ public struct Progres: Codable, Equatable, Sendable {
             muzica = try c.decodeIfPresent(Bool.self, forKey: .muzica) ?? true
             vibratii = try c.decodeIfPresent(Bool.self, forKey: .vibratii) ?? true
             coroana = try c.decodeIfPresent(Bool.self, forKey: .coroana) ?? false
-            calitate = try c.decodeIfPresent(Int.self, forKey: .calitate)
+            calitate = try c.decodeIfPresent(Int.self, forKey: .calitate).map { min(2, max(0, $0)) }
+            calitateMasurata = try c.decodeIfPresent(Int.self, forKey: .calitateMasurata).map { min(2, max(0, $0)) }
         }
     }
 
@@ -267,4 +270,39 @@ public struct Progres: Codable, Equatable, Sendable {
         return r
     }
     public mutating func platesteContinuare(_ cost: Int) -> Bool { guard chei >= cost else { return false }; chei -= cost; return true }
+
+    // MARK: Ce urmează
+
+    /// Ceva ce se poate cumpăra, arătat la finalul cursei.
+    public enum Imbunatatire: Equatable, Sendable, Identifiable {
+        case parte(facilitate: Int, parte: Int, aur: Int)
+        case putere(Putere, aur: Int, fragmente: Int)
+        case lumeNoua(Lume, diamante: Int)
+        case rebirth(diamante: Int)
+        public var id: String {
+            switch self { case .parte(let f, let p, _): "c\(f)-\(p)"; case .putere(let p, _, _): "p\(p.rawValue)"; case .lumeNoua: "lume"; case .rebirth: "rebirth" }
+        }
+        public var aur: Int { switch self { case .parte(_, _, let a), .putere(_, let a, _): a; default: 0 } }
+    }
+    /// Tot ce se poate începe chiar acum cu ce ai strâns: întâi lumea nouă sau rebirth-ul, apoi clădirile lumii celei mai noi, apoi power-up-urile.
+    public var posibileAcum: [Imbunatatire] {
+        var r: [Imbunatatire] = []
+        if let c = costRebirth, diamante >= c { r.append(.rebirth(diamante: c)) }
+        if let c = costLumeUrmatoare, diamante >= c { r.append(.lumeNoua(Lume(rawValue: lumi)!, diamante: c)) }
+        for l in stride(from: lumi - 1, through: 0, by: -1) {
+            var a: [Imbunatatire] = []
+            for f in Facilitate.din(Lume(rawValue: l)!) { for p in f.parti.indices { if let c = costParte(f, p), c <= aur { a.append(.parte(facilitate: f.id, parte: p, aur: c)) } } }
+            r += a.sorted { $0.aur < $1.aur }
+        }
+        for p in Putere.allCases { if let c = Economie.costPutere(p, nivel: niveluri[p.rawValue]), c.aur <= aur, c.fragmente <= fragmente { r.append(.putere(p, aur: c.aur, fragmente: c.fragmente)) } }
+        return r
+    }
+    /// Cea mai apropiată țintă, când nu se poate cumpăra nimic, și cât lipsește până la ea.
+    public var urmatoareaTinta: (nume: String, lipsa: Int, diamante: Bool)? {
+        if let c = costRebirth, diamante < c { return ("Rebirth", c - diamante, true) }
+        if let c = costLumeUrmatoare, diamante < c { return (Lume(rawValue: lumi)!.nume, c - diamante, true) }
+        let l = Facilitate.din(Lume(rawValue: lumi - 1)!)
+        let m = l.flatMap { f in f.parti.indices.compactMap { p in costParte(f, p).map { (f.parti[p], $0) } } }.min { $0.1 < $1.1 }
+        return m.flatMap { $0.1 > aur ? ($0.0, $0.1 - aur, false) : nil }
+    }
 }

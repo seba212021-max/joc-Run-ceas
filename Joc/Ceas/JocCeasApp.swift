@@ -6,54 +6,72 @@ import WatchKit
 
 @main
 struct JocCeasApp: App {
-    var body: some Scene { WindowGroup { Prototip() } }
+    @State private var joc = Joc()
+    @Environment(\.scenePhase) private var faza
+    var body: some Scene {
+        WindowGroup { Radacina(joc: joc).environment(\.jocul, joc) }
+            .onChange(of: faza) { _, f in if f == .active { joc.inPrimPlan() } else { joc.inFundal() } }
+    }
+}
+
+/// O singură scenă 3D stă mereu în spate; ecranele se schimbă deasupra ei.
+struct Radacina: View {
+    let joc: Joc
+    @Environment(\.isLuminanceReduced) private var estompat
+    var body: some View {
+        ZStack {
+            VedereScena(motor: joc.motor, aa: joc.antialias).ignoresSafeArea()
+            switch joc.ecran {
+            case .acasa: Acasa(joc: joc)
+            case .meniu: Meniu(joc: joc)
+            case .cladiri: Cladiri(joc: joc)
+            case .lumi: Lumi(joc: joc)
+            case .personaje: Personaje(joc: joc)
+            case .puteri: Puteri(joc: joc)
+            case .cufere: Cufere(joc: joc)
+            case .misiuni: Misiuni(joc: joc)
+            case .provocari: Provocari(joc: joc)
+            case .insigne: Insigne(joc: joc)
+            case .setari: Setari(joc: joc)
+            case .test: EcranTest(joc: joc)
+            case .cursa: EcranCursa(joc: joc).ignoresSafeArea()
+            }
+            if joc.ecran == .cursa, let t = joc.test { StareTest(joc: joc, t: t) }
+            if let i = joc.insignaNoua { InsignaPrimita(joc: joc, i: i) }
+            if joc.incarca { Pornire() }
+            if joc.ecran == .cursa, joc.faza == .pregateste { Cul.noapte.ignoresSafeArea().overlay(ProgressView().tint(.white)) }
+        }
+        .background(Color.black.ignoresSafeArea())
+        .onAppear { joc.porneste() }
+        .onChange(of: estompat) { _, e in if e { joc.inFundal() } else { joc.inPrimPlan() } }
+        .alert("Înlocuiești progresul?", isPresented: Binding(get: { joc.copiePrimita != nil }, set: { if !$0 { joc.copiePrimita = nil } })) {
+            Button("Înlocuiește", role: .destructive) { joc.restaureaza() }; Button("Păstrează-l pe cel de aici", role: .cancel) { joc.copiePrimita = nil }
+        } message: { Text("iPhone-ul a trimis o copie mai veche a jocului.") }
+    }
+}
+private struct Pornire: View {
+    var body: some View {
+        VStack(spacing: 10) { Text("ZORI").font(.joc(44, .black)).foregroundStyle(LinearGradient(colors: Cul.portocaliu, startPoint: .top, endPoint: .bottom)); ProgressView().tint(.white).frame(height: 30) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Cul.noapte.ignoresSafeArea())
+    }
 }
 
 struct VedereScena: WKInterfaceObjectRepresentable {
     let motor: Motor
-    var aa: SCNAntialiasingMode
+    /// 0 = fără, 1 = 2x, 2 = 4x.
+    let aa: Int
+    private var mod: SCNAntialiasingMode { [.none, .multisampling2X, .multisampling4X][aa] }
     func makeWKInterfaceObject(context: Context) -> WKInterfaceSCNScene {
         let v = WKInterfaceSCNScene()
         v.scene = motor.randare.scena
         v.pointOfView = motor.randare.camera
         v.delegate = motor
         v.preferredFramesPerSecond = 60
-        v.antialiasingMode = aa
+        v.antialiasingMode = mod
         v.autoenablesDefaultLighting = false
         v.isPlaying = true
         v.loops = true
         return v
     }
-    func updateWKInterfaceObject(_ v: WKInterfaceSCNScene, context: Context) { if v.antialiasingMode != aa { v.antialiasingMode = aa } }
-}
-
-struct Prototip: View {
-    @State private var motor = Motor()
-    @State private var text = ""
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            VedereScena(motor: motor, aa: [.none, .multisampling2X, .multisampling4X][UserDefaults.standard.integer(forKey: "aa")]).ignoresSafeArea()
-            Text(text).font(.system(size: 12, design: .rounded)).foregroundStyle(.white).padding(.bottom, 4)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            let d = UserDefaults.standard, l = Lume(rawValue: d.integer(forKey: "lume"))!, p = d.integer(forKey: "personaj")
-            motor.cere { m in
-                let k = Resurse.catalog(Resurse.cursa(lume: l, personaj: p, costum: 0), citeste: Fisiere.model)
-                var pr = Pregatire(samanta: 5, lume: l); if d.bool(forKey: "test") { pr.mod = .test }
-                let s = Partida(Cursa(pr), catalog: k, personaj: p, costum: 0); s.bot = .perfect(1)
-                m.arata(s); m.masuratoare = Masuratoare()
-                var n = 0
-                m.dupaCadru = { m, _ in
-                    n += 1; guard n % 60 == 0, let q = m.masuratoare, let s = m.spectacol as? Partida else { return }
-                    let t = String(format: "%.0f fps · %.2f ms · %dk · %d", q.fps, m.msLucru, s.triunghiuri / 1000, m.randare.desene)
-                    var u = rusage(); getrusage(RUSAGE_SELF, &u)
-                    let cpu = Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
-                    let j = String(format: "{\"fps\":%.1f,\"cadre\":%d,\"p99\":%.1f,\"cpu_total_s\":%.2f,\"ms_lucru\":%.3f,\"triunghiuri\":%d,\"desene\":%d,\"ecran\":\"%.0fx%.0f px\"}", q.fps, n, q.percentila(0.99), cpu, m.msLucru, s.triunghiuri, m.randare.desene, WKInterfaceDevice.current().screenBounds.width * 2, WKInterfaceDevice.current().screenBounds.height * 2)
-                    try? j.write(to: URL.documentsDirectory.appending(path: "proba.json"), atomically: true, encoding: .utf8)
-                    DispatchQueue.main.async { text = t }
-                }
-            }
-        }
-    }
+    func updateWKInterfaceObject(_ v: WKInterfaceSCNScene, context: Context) { if v.antialiasingMode != mod { v.antialiasingMode = mod } }
 }

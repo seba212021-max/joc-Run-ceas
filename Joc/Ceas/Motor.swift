@@ -5,16 +5,17 @@ import SceneKit
 
 /// Leagă ceasul ecranului de joc: la fiecare cadru înaintează spectacolul curent și îl dă la desenat.
 /// Tot ce atinge simularea se întâmplă pe firul de randare; restul aplicației trimite cereri prin coadă.
-final class Motor: NSObject, SCNSceneRendererDelegate {
+final class Motor: NSObject, SCNSceneRendererDelegate, @unchecked Sendable {
     let randare = RandareSceneKit()
     private let lacat = NSLock()
-    private var cereri: [(Motor) -> Void] = []
+    private var cereri: [@Sendable (Motor) -> Void] = []
     // numai pe firul de randare
     private(set) var spectacol: (any Spectacol)?
     private var ultimul = 0.0
-    var masuratoare: Masuratoare?
+    /// Pornit cât timp se măsoară performanța.
+    var colector: Colector?
     /// Se cheamă după fiecare cadru, pe firul de randare.
-    var dupaCadru: ((Motor, Double) -> Void)?
+    var dupaCadru: (@Sendable (Motor, Double) -> Void)?
     var oprit = false
     /// Timpul de lucru al procesorului pentru ultimul cadru, în milisecunde.
     private(set) var msLucru = 0.0
@@ -22,14 +23,16 @@ final class Motor: NSObject, SCNSceneRendererDelegate {
     override init() { super.init(); cereri.reserveCapacity(16) }
 
     /// Execută ceva pe firul de randare, înaintea cadrului următor.
-    func cere(_ f: @escaping (Motor) -> Void) { lacat.lock(); cereri.append(f); lacat.unlock() }
+    func cere(_ f: @escaping @Sendable (Motor) -> Void) { lacat.lock(); cereri.append(f); lacat.unlock() }
 
-    func arata(_ s: any Spectacol) {
+    /// Pe firul de randare, din `cere`.
+    func arata(_ s: any Spectacol, _ set: RandareSceneKit.Set) {
         spectacol = s
-        randare.incarca(s.catalog)
-        randare.aplica(s.cadru)
-        ultimul = 0; masuratoare?.intrerupe()
+        randare.foloseste(set)
+        uitaTimpul()
     }
+    /// După o pauză, timpul dintre cadre nu se socotește.
+    func uitaTimpul() { ultimul = 0; colector?.intrerupe() }
 
     func renderer(_ renderer: any SCNSceneRenderer, updateAtTime timp: TimeInterval) {
         SCNTransaction.begin(); SCNTransaction.animationDuration = 0
@@ -42,10 +45,10 @@ final class Motor: NSObject, SCNSceneRendererDelegate {
         let t0 = DispatchTime.now().uptimeNanoseconds
         let dt = ultimul == 0 ? 1.0 / 60 : min(0.1, max(0, timp - ultimul))
         ultimul = timp
-        masuratoare?.cadru(la: timp)
         if !oprit { s.pas(dt) }
         randare.aplica(s.cadru)
         msLucru = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
+        if !oprit, let q = colector { q.cadru(la: timp, ms: msLucru, triunghiuri: (s as? Partida)?.triunghiuri ?? 0, desene: randare.desene) }
         dupaCadru?(self, dt)
     }
 }

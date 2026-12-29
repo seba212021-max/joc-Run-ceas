@@ -1,6 +1,110 @@
+import RunnerCore
 import SwiftUI
+import WatchConnectivity
 
 @main
 struct JocTelefonApp: App {
-    var body: some Scene { WindowGroup { Text("Zori").font(.largeTitle.bold()) } }
+    @State private var t = Telefon()
+    @Environment(\.scenePhase) private var faza
+    var body: some Scene { WindowGroup { Principal(t: t) }.onChange(of: faza) { _, f in if f == .active { t.acum = Date() } } }
+}
+
+/// O copie a progresului, așa cum a venit de pe ceas.
+struct Copie: Codable, Identifiable { var id: Double, date: Data }
+struct RaportPrimit: Identifiable { var id: String, text: String, titlu: String }
+
+/// Primește de pe ceas copiile și rapoartele și le păstrează în fișiere.
+@Observable
+final class Telefon: NSObject, WCSessionDelegate {
+    var copii: [Copie] = [], rapoarte: [RaportPrimit] = [], stare = "", acum = Date()
+    @ObservationIgnored private let folder = URL.applicationSupportDirectory.appending(path: "Zori")
+    private var fisierCopii: URL { folder.appending(path: "copii.json") }
+    private var folderRapoarte: URL { folder.appending(path: "Rapoarte") }
+
+    override init() {
+        super.init()
+        try? FileManager.default.createDirectory(at: folderRapoarte, withIntermediateDirectories: true)
+        copii = (try? JSONDecoder().decode([Copie].self, from: Data(contentsOf: fisierCopii))) ?? []
+        incarcaRapoarte()
+        if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
+        Avertizare.programeaza()
+    }
+    private func incarcaRapoarte() {
+        let f = (try? FileManager.default.contentsOfDirectory(at: folderRapoarte, includingPropertiesForKeys: nil)) ?? []
+        rapoarte = f.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent > $1.lastPathComponent }.compactMap { u in
+            guard let d = try? Data(contentsOf: u), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+            let t = j["total"] as? [String: Any], fps = t?["fps"] as? Double ?? 0, s = t?["secunde"] as? Double ?? 0
+            return RaportPrimit(id: u.lastPathComponent, text: String(decoding: d, as: UTF8.self), titlu: "\(String(format: "%.1f", fps)) fps · \(Int(s)) s · \(j["treapta"] as? String ?? "")" + ((j["simulator"] as? Bool ?? false) ? " · simulator" : ""))
+        }
+    }
+    private func primesteCopie(_ d: Data, _ cand: Double) {
+        guard (try? Salvare.citeste(d)) != nil, copii.first?.date != d else { return }
+        copii.insert(Copie(id: cand, date: d), at: 0)
+        // ultimele 10, plus câte una pe zi pentru ultimele două săptămâni
+        var zile = Set<Int>()
+        copii = copii.enumerated().filter { i, c in let noua = zile.insert(Int(c.id / 86_400)).inserted; return i < 10 || noua }.prefix(24).map(\.element)
+        if let e = try? JSONEncoder().encode(copii) { try? e.write(to: fisierCopii, options: .atomic) }
+    }
+    func trimite(_ c: Copie) {
+        let s = WCSession.default
+        guard WCSession.isSupported(), s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { stare = "Ceasul nu e legat sau jocul nu e instalat pe el."; return }
+        s.transferUserInfo(["restaureaza": c.date]); stare = "Trimis. Deschide Zori pe ceas și confirmă acolo."
+    }
+    private func ia(_ m: [String: Any]) {
+        DispatchQueue.main.async { [self] in
+            if let d = m["progres"] as? Data { primesteCopie(d, m["data"] as? Double ?? Date().timeIntervalSince1970) }
+            if let r = m["raport"] as? Data {
+                let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+                try? r.write(to: folderRapoarte.appending(path: "zori_\(f.string(from: Date())).json"), options: .atomic); incarcaRapoarte()
+            }
+        }
+    }
+    func session(_ s: WCSession, activationDidCompleteWith a: WCSessionActivationState, error: Error?) { if a == .activated, !s.receivedApplicationContext.isEmpty { ia(s.receivedApplicationContext) } }
+    func sessionDidBecomeInactive(_ s: WCSession) {}
+    func sessionDidDeactivate(_ s: WCSession) { s.activate() }
+    func session(_ s: WCSession, didReceiveApplicationContext c: [String: Any]) { ia(c) }
+    func session(_ s: WCSession, didReceiveUserInfo u: [String: Any]) { ia(u) }
+}
+
+struct Principal: View {
+    @Bindable var t: Telefon
+    @State private var deTrimis: Copie?
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Semnătura de 7 zile") {
+                    Label(Semnatura.text, systemImage: (Semnatura.zile ?? 9) <= 1 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill").foregroundStyle((Semnatura.zile ?? 9) <= 1 ? .orange : .primary).id(t.acum)
+                    Text("Versiunea \(Semnatura.versiune)").foregroundStyle(.secondary)
+                }
+                Section("Progresul de pe ceas") {
+                    if t.copii.isEmpty { Text("Încă nicio copie. Deschide Zori pe ceas și joacă o cursă.").foregroundStyle(.secondary) }
+                    ForEach(t.copii) { c in
+                        Button { deTrimis = c } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Date(timeIntervalSince1970: c.id).formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute().locale(Locale(identifier: "ro_RO")))).foregroundStyle(.primary)
+                                if let p = try? Salvare.citeste(c.date) { Text("\(p.lume.nume) · \(p.aur) aur · \(p.diamante) diamante · aur x\(p.prestigiu + 1)").font(.footnote).foregroundStyle(.secondary) }
+                            }
+                        }
+                    }
+                    if !t.stare.isEmpty { Text(t.stare).font(.footnote).foregroundStyle(.secondary) }
+                }
+                Section {
+                    if t.rapoarte.isEmpty { Text("Încă niciun raport.").foregroundStyle(.secondary) }
+                    ForEach(t.rapoarte) { r in NavigationLink { DetaliuRaport(r: r) } label: { VStack(alignment: .leading) { Text(r.titlu); Text(r.id).font(.footnote).foregroundStyle(.secondary) } } }
+                } header: { Text("Teste de performanță") } footer: { Text("Pe ceas: Meniu, Setări, Test performanță. Raportul vine singur aici.") }
+            }
+            .navigationTitle("Zori")
+            .confirmationDialog("Pui copia asta pe ceas? Progresul de acolo se înlocuiește, după ce confirmi pe ceas.", isPresented: Binding(get: { deTrimis != nil }, set: { if !$0 { deTrimis = nil } }), titleVisibility: .visible) {
+                Button("Trimite pe ceas") { if let c = deTrimis { t.trimite(c) }; deTrimis = nil }; Button("Renunță", role: .cancel) { deTrimis = nil }
+            }
+        }
+    }
+}
+struct DetaliuRaport: View {
+    let r: RaportPrimit
+    var body: some View {
+        ScrollView { Text(r.text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding() }
+            .navigationTitle(r.titlu).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ShareLink(item: r.text); Button("Copiază", systemImage: "doc.on.doc") { UIPasteboard.general.string = r.text } }
+    }
 }

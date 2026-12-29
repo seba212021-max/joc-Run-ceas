@@ -1,5 +1,21 @@
 # nume|secunde după pornire|argumente
-cursa-aa0|22|-aa 0
-cursa-aa2|22|-aa 1
-cursa-aa4|22|-aa 2
-test-aa4|24|-aa 2 -test 1
+acasa|12|
+meniu|9|-ecran meniu
+cladiri|10|-ecran cladiri
+personaje|10|-ecran personaje
+lumi|9|-ecran lumi
+puteri|9|-ecran puteri
+cufere|9|-ecran cufere
+misiuni|9|-ecran misiuni
+provocari|9|-ecran provocari
+rebirth|9|-ecran insigne -progres tot
+setari|9|-ecran setari
+test|9|-ecran test
+tutorial|13|-ecran tutorial -samanta 7
+cursa-aa0|16|-ecran cursa -bot 1 -samanta 11 -salt 20 -aa 0
+cursa-aa2|16|-ecran cursa -bot 1 -samanta 11 -salt 20 -aa 1
+cursa-aa4|16|-ecran cursa -bot 1 -samanta 11 -salt 20 -aa 2
+pauza|14|-ecran cursa -bot 1 -samanta 11 -salt 20 -stare pauza
+final|14|-ecran cursa -bot 1 -samanta 11 -salt 60 -stare rezumat
+greu|16|-ecran cursa -bot 1 -greu 1 -salt 40
+perf|34|-ecran perf

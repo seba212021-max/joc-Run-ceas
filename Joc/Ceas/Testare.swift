@@ -1,0 +1,145 @@
+import Foundation
+import Observation
+import Regie
+import RunnerCore
+import SwiftUI
+import WatchKit
+
+/// Cât din calitate se taie când ceasul e cald sau în Low Power Mode. Viteza, obstacolele și rezoluția nu se schimbă.
+enum Termic {
+    static var reducere: Int {
+        let p = ProcessInfo.processInfo
+        switch p.thermalState { case .critical: return 2; case .serious: return 1; default: return p.isLowPowerModeEnabled ? 1 : 0 }
+    }
+    static var nume: String { switch ProcessInfo.processInfo.thermalState { case .nominal: "normal"; case .fair: "ușor cald"; case .serious: "cald"; case .critical: "foarte cald"; @unknown default: "necunoscut" } }
+}
+
+/// Raportul trimis pe iPhone în JSON.
+struct Raport: Codable, Equatable {
+    struct Cifre: Codable, Equatable { var secunde = 0.0, cadre = 0, fps = 0.0, unuLaSutaJos = 0.0, p95ms = 0.0, p99ms = 0.0, subt20msLaSuta = 0.0, peste50ms = 0, pierdute = 0, celMaiLungMs = 0.0
+        init(_ m: Masuratoare) {
+            func r(_ x: Double) -> Double { (x * 100).rounded() / 100 }
+            secunde = r(m.durata); cadre = m.cadre; fps = r(m.fps); unuLaSutaJos = r(m.unuLaSutaJos); p95ms = r(m.percentila(0.95)); p99ms = r(m.percentila(0.99))
+            subt20msLaSuta = r(m.cadre > 0 ? 100 * (1 - Double(m.peste20) / Double(m.cadre)) : 0); peste50ms = m.peste50; pierdute = m.pierdute; celMaiLungMs = r(m.celMaiLungMs)
+        }
+        var trecut: Bool { fps >= 59 && subt20msLaSuta >= 99 && peste50ms == 0 }
+    }
+    var data = "", versiune = "", ceas = "", watchOS = "", simulator = false, ecran = "", treapta = "", lume = ""
+    var total: Cifre, ultimulMinut: Cifre
+    var msProcesorPeCadru = 0.0, msProcesorMaxim = 0.0, triunghiuriMaxim = 0, deseneMaxim = 0, memorieMaximaMB = 0.0
+    var temperaturaLaStart = "", temperaturaMaxima = "", lowPower = false, intreruperi = 0
+    var trecut = false
+}
+
+/// Botul aleargă la viteza maximă, în lumea cea mai grea, iar jocul se măsoară singur.
+@MainActor @Observable
+final class TestPerformanta {
+    enum Fel: Double { case scurt = 120, lung = 600, automat = 9 }
+    static var lume: Lume { Fisiere.model("l9_cer") != nil ? .statie : .cartier }
+    let fel: Fel
+    private(set) var trecut = 0.0, raport: Raport?, fps = 0.0
+    @ObservationIgnored private weak var joc: Joc?
+    @ObservationIgnored private var lucru: Task<Void, Never>?
+    // de pe firul de randare, citite prin `cere`
+    private struct Date2: Sendable { var total = Masuratoare(), minut = Masuratoare(), ms = 0.0, msMax = 0.0, n = 0, tri = 0, des = 0 }
+
+    init(_ f: Fel) { fel = f }
+
+    func porneste(_ j: Joc, treapta: Int? = nil, gata: @escaping @MainActor (Raport) -> Void) {
+        joc = j; j.test = self
+        let t = treapta ?? j.calitateAleasa, start = Termic.nume, sec = fel.rawValue
+        j.start(.test)
+        lucru = Task { [self] in
+            // se așteaptă încărcarea și încălzirea shaderelor
+            while j.faza != .alearga { try? await Task.sleep(for: .milliseconds(50)); if Task.isCancelled { return } }
+            j.motor.cere { ($0.spectacol as? Partida)?.calitate = t }; j.antialias = t
+            try? await Task.sleep(for: .seconds(1.5)); if Task.isCancelled { return }
+            let c = Colector(); c.durataTinta = sec; j.motor.cere { $0.colector = c }
+            var mem = 0.0, cald = start, intreruperi = 0, ultim = 0, grad = ProcessInfo.processInfo.thermalState.rawValue
+            while true {
+                try? await Task.sleep(for: .milliseconds(500)); if Task.isCancelled { j.motor.cere { $0.colector = nil }; return }
+                let d = await citeste(j, c)
+                trecut = d.total.durata; fps = d.total.fps; mem = max(mem, Self.memorieMB)
+                if ProcessInfo.processInfo.thermalState.rawValue > grad { grad = ProcessInfo.processInfo.thermalState.rawValue; cald = Termic.nume }
+                if j.faza == .pauza { if ultim != -1 { intreruperi += 1; ultim = -1 } } else { ultim = 0 }
+                if trecut >= sec {
+                    j.motor.cere { $0.colector = nil }
+                    let e = WKInterfaceDevice.current()
+                    var r = Raport(total: .init(d.total), ultimulMinut: .init(d.minut))
+                    r.data = Date().formatted(.iso8601); r.versiune = Semnatura.versiune; r.ceas = Self.model; r.watchOS = e.systemVersion
+                    #if targetEnvironment(simulator)
+                    r.simulator = true
+                    #endif
+                    r.ecran = "\(Int(e.screenBounds.width * e.screenScale))x\(Int(e.screenBounds.height * e.screenScale)) px"; r.treapta = Setari.trepte[t]; r.lume = Self.lume.nume
+                    r.msProcesorPeCadru = (d.ms / Double(max(1, d.n)) * 1000).rounded() / 1000; r.msProcesorMaxim = (d.msMax * 100).rounded() / 100; r.triunghiuriMaxim = d.tri; r.deseneMaxim = d.des; r.memorieMaximaMB = (mem * 10).rounded() / 10
+                    r.temperaturaLaStart = start; r.temperaturaMaxima = cald; r.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled; r.intreruperi = intreruperi
+                    r.trecut = r.total.trecut && r.ultimulMinut.trecut
+                    raport = r; gata(r); return
+                }
+            }
+        }
+    }
+    func opreste() { lucru?.cancel(); joc?.test = nil }
+
+    private func citeste(_ j: Joc, _ c: Colector) async -> Date2 {
+        await withCheckedContinuation { k in j.motor.cere { _ in k.resume(returning: Date2(total: c.total, minut: c.minut, ms: c.ms, msMax: c.msMax, n: c.n, tri: c.triunghiuri, des: c.desene)) } }
+    }
+    static var memorieMB: Double {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return r == KERN_SUCCESS ? Double(i.phys_footprint) / 1_048_576 : 0
+    }
+    static var model: String { var n = utsname(); uname(&n); return withUnsafeBytes(of: &n.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) } }
+}
+/// Adună măsurătorile pe firul de randare, fără alocări.
+final class Colector: @unchecked Sendable {
+    var total = Masuratoare(), minut = Masuratoare(), ms = 0.0, msMax = 0.0, n = 0, triunghiuri = 0, desene = 0
+    private var inceputMinut = 0.0, precedent = Masuratoare(), arePrecedent = false
+    func cadru(la t: Double, ms m: Double, triunghiuri q: Int, desene d: Int) {
+        total.cadru(la: t); minut.cadru(la: t)
+        // „ultimul minut” = ultima fereastră de 60 s; la scurgerea ei începe alta
+        if minut.durata >= 60, fereastraNoua { minut = Masuratoare() }
+        ms += m; msMax = max(msMax, m); n += 1; triunghiuri = max(triunghiuri, q); desene = max(desene, d)
+    }
+    /// Fereastra se închide numai dacă mai urmează încă un minut întreg.
+    var fereastraNoua: Bool { total.durata + 60 <= durataTinta }
+    var durataTinta = 600.0
+    func intrerupe() { total.intrerupe(); minut.intrerupe() }
+}
+
+struct EcranTest: View {
+    let joc: Joc
+    var body: some View {
+                Pagina(joc: joc, titlu: "Test", inapoi: .setari, bani: false) {
+                    if let r = joc.ultimulRaport { RandRaport(r: r) }
+                    Text("Un bot aleargă la viteza maximă, cu șeful și toate efectele. Ține ceasul la mână, cu ecranul spre tine, și atinge-l din când în când, ca să nu se stingă.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                    Button { joc.ruleazaTest(.scurt) } label: { Text("Test de 2 minute").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.verde)).principal()
+                    Button { joc.ruleazaTest(.lung) } label: { Text("Test de 10 minute").font(.joc(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(Apasat(culori: Cul.portocaliu))
+                    Text("Raportul ajunge singur pe iPhone, în aplicația Zori.").font(.joc(12, .bold)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+                }
+    }
+}
+struct RandRaport: View {
+    let r: Raport
+    var body: some View {
+        Cartonas {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack { Text("\(z(r.total.fps)) fps").font(.joc(22, .black)).foregroundStyle(r.trecut ? .green : Cul.aur); Spacer(); Text(r.trecut ? "TRECUT" : "SUB PRAG").font(.joc(12, .black)).foregroundStyle(r.trecut ? .green : Cul.aur) }
+                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% din cadre sub", "\(z(r.total.p95ms)) ms"), ("99% din cadre sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("procesor pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in HStack { Text(a).foregroundStyle(.white.opacity(0.75)); Spacer(); Text(b).foregroundStyle(.white) }.font(.joc(12, .bold)) }
+                if r.simulator { Text("Simulator: nu dovedește nimic despre ceas.").font(.joc(12, .bold)).foregroundStyle(Cul.aur) }
+            }
+        }
+    }
+    private func z(_ x: Double) -> String { String(format: "%.1f", x).replacingOccurrences(of: ".", with: ",") }
+}
+/// Bara subțire de deasupra cursei, cât rulează testul.
+struct StareTest: View {
+    let joc: Joc, t: TestPerformanta
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(t.fel == .automat ? "Aleg grafica…" : "\(Int(t.trecut)) / \(Int(t.fel.rawValue)) s · \(Int(t.fps.rounded())) fps").font(.joc(13)).monospacedDigit().foregroundStyle(.white)
+            Bara(f: t.trecut / t.fel.rawValue, h: 5)
+            if t.fel != .automat { Button { joc.opresteTest() } label: { Text("Oprește").font(.joc(13)).frame(width: 90, height: 44) }.buttonStyle(Apasat(culori: Cul.mov, adanc: 3)) }
+        }.padding(.horizontal, 26).padding(.bottom, 10).frame(maxHeight: .infinity, alignment: .bottom)
+    }
+}

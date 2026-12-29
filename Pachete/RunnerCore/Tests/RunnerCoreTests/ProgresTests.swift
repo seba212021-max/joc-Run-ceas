@@ -172,4 +172,39 @@ final class ProgresTests: XCTestCase {
         let d = p.diamante, r = p.incheie(c, zi: 1, zar: &z)
         XCTAssertGreaterThan(r.medalie, 0); XCTAssertGreaterThanOrEqual(p.diamante - d, 2 * r.medalie)
     }
+
+    func testCePotiImbunatatiDupaCursa() {
+        var p = Progres()
+        XCTAssertTrue(p.posibileAcum.isEmpty); XCTAssertEqual(p.urmatoareaTinta?.diamante, false); XCTAssertGreaterThan(p.urmatoareaTinta!.lipsa, 0)
+        p.aur = p.urmatoareaTinta!.lipsa
+        guard case .parte(let f, let k, let c)? = p.posibileAcum.first else { return XCTFail() }
+        XCTAssertEqual(c, p.aur); XCTAssertNotNil(p.construieste(Facilitate.toate[f], k, acum: 0)); XCTAssertTrue(p.posibileAcum.isEmpty)
+        p.cladiri[0] = [5, 5, 5, 5, 5, 5]; p.diamante = 3
+        XCTAssertEqual(p.urmatoareaTinta?.diamante, true); p.diamante = 50
+        XCTAssertEqual(p.posibileAcum.first, .lumeNoua(.neon, diamante: Economie.costLumeUrmatoare[0]))
+    }
+}
+
+final class GestTests: XCTestCase {
+    /// Trece printr-o listă de puncte ca un deget adevărat, din 2 în 2 puncte.
+    func trage(_ p: [(Double, Double)]) -> [Comanda] {
+        var g = Gest(), r: [Comanda] = [], (x, y) = p[0]
+        g.incepe(x: x, y: y)
+        for (a, b) in p.dropFirst() {
+            let n = max(1, Int(max(abs(a - x), abs(b - y)) / 2)), (x0, y0) = (x, y)
+            for i in 1...n { x = x0 + (a - x0) * Double(i) / Double(n); y = y0 + (b - y0) * Double(i) / Double(n); if let c = g.misca(x: x, y: y) { r.append(c) } }
+        }
+        return r
+    }
+    func testGesturi() {
+        XCTAssertEqual(trage([(100, 100), (108, 100)]), []); XCTAssertEqual(trage([(100, 100), (112, 101)]), [.dreapta])
+        XCTAssertEqual(trage([(100, 100), (60, 104)]), [.stanga]); XCTAssertEqual(trage([(100, 100), (103, 70)]), [.sus]); XCTAssertEqual(trage([(100, 100), (99, 135)]), [.jos])
+        XCTAssertEqual(trage([(20, 100), (90, 100)]), [.dreapta, .dreapta], "o tragere lungă trece două benzi")
+        XCTAssertEqual(trage([(100, 100), (125, 100), (100, 100)]), [.dreapta, .stanga]); XCTAssertEqual(trage([(100, 100), (125, 100), (126, 75)]), [.dreapta, .sus])
+        XCTAssertEqual(trage([(100, 100), (100, 75), (100, 100), (125, 101)]), [.sus, .jos, .dreapta])
+        XCTAssertEqual(trage([(100, 100), (128, 109)]), [.dreapta], "o ușoară abatere nu dă altă comandă")
+    }
+    func testCoroana() {
+        var v = Volan(); XCTAssertNil(v.roteste(la: 5)); XCTAssertNil(v.roteste(la: 5.4)); XCTAssertEqual(v.roteste(la: 5.6), .dreapta); XCTAssertNil(v.roteste(la: 5.2)); XCTAssertEqual(v.roteste(la: 5.0), .stanga)
+    }
 }
