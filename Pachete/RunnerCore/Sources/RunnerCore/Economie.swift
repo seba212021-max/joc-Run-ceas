@@ -5,9 +5,9 @@ public struct Facilitate: Sendable {
 
     public static let toate: [Facilitate] = {
         let l: [(Lume, String, [String])] = [
-            (.cartier, "House with workshop", ["Walls", "Roof", "Door and windows", "Workshop", "Garden", "Turret"]),
+            (.cartier, "House with workshop", ["Walls", "Roof", "Windows", "Workshop", "Garden", "Turret"]),
             (.neon, "Arcade", ["Building", "Sign", "Entrance", "Games", "Terrace", "Hologram"]),
-            (.insula, "Lighthouse", ["Tower", "Lantern", "Keeper's house", "Pier", "Boat", "Rocks"]),
+            (.insula, "Lighthouse", ["Tower", "Lantern", "Keeper's hut", "Pier", "Boat", "Rocks"]),
             (.padure, "Treehouse", ["Tree", "Cabin", "Roof", "Ladder", "Bridge", "Lanterns"]),
             (.padure, "Watermill", ["Mill", "Wheel", "Pond"]),
             (.canion, "Old station", ["Station", "Platform", "Roof", "Locomotive", "Water tower", "Clock"]),
@@ -18,7 +18,7 @@ public struct Facilitate: Sendable {
             (.vulcan, "Hot springs", ["Pool", "Pavilion", "Spring"]),
             (.vulcan, "Bell tower", ["Tower", "Bell", "Stairs"]),
             (.templu, "Restored temple", ["Steps", "Sanctuary", "Columns", "Statues", "Altar", "Crest"]),
-            (.templu, "Archaeologists' camp", ["Tents", "Dig site", "Workshop"]),
+            (.templu, "Explorers' camp", ["Tents", "Dig site", "Workshop"]),
             (.templu, "Fountain garden", ["Fountain", "Flowers", "Pergola"]),
             (.nori, "Flying windmill", ["Island", "Tower", "Sails", "House", "Balloons", "Bridge"]),
             (.nori, "Balloon port", ["Platform", "Balloon", "Warehouse"]),
@@ -134,9 +134,9 @@ public struct Personaj: Sendable {
         .init(nume: "Jar", descriere: "blacksmith salamander"), .init(nume: "Kiko", descriere: "archaeologist tapir"), .init(nume: "Brisa", descriere: "pilot pelican"), .init(nume: "Nova", descriere: "astronaut axolotl"),
     ]
     public static let costume: [[String]] = [
-        ["Courier", "Winter postman", "Night courier", "Golden panda"], ["DJ", "Neon pink", "Disco", "Crystal bat"], ["Surfer", "Lifeguard", "Pirate", "Sea pearl"],
-        ["Explorer", "Scout", "Beekeeper", "Royal hedgehog"], ["Miner", "Sheriff", "Firefighter", "Topaz armor"], ["Red beanie", "Skier", "Fisherman", "Ice tusks"],
-        ["Blacksmith", "Alchemist", "Welder", "Solar salamander"], ["Archaeologist", "Professor", "Guard", "Jade mask"], ["Pilot", "Retro aviator", "Sailor", "Golden wings"], ["Astronaut", "Engineer", "Robot", "Nebula"],
+        ["Courier", "Winter courier", "Night courier", "Golden panda"], ["DJ", "Neon pink", "Disco", "Crystal bat"], ["Surfer", "Lifeguard", "Pirate", "Sea pearl"],
+        ["Explorer", "Scout", "Beekeeper", "Royal quills"], ["Miner", "Sheriff", "Firefighter", "Topaz armor"], ["Red beanie", "Skier", "Fisherman", "Ice tusks"],
+        ["Blacksmith", "Alchemist", "Welder", "Solar newt"], ["Archaeologist", "Professor", "Guard", "Jade mask"], ["Pilot", "Retro aviator", "Sailor", "Golden wings"], ["Astronaut", "Engineer", "Robot", "Nebula"],
     ]
 }
 

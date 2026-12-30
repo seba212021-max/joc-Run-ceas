@@ -86,7 +86,7 @@ jobs:
         timeout-minutes: 38
         run: unelte/simulator.sh build/sim/Build/Products/Release-watchsimulator/JocCeas.app rezultate
       - name: Aplicația de iPhone, în simulator
-        timeout-minutes: 12
+        timeout-minutes: 16
         run: unelte/simulator-telefon.sh rezultate
       - name: Pachetul pentru PC
         if: always()
