@@ -88,7 +88,7 @@ function Show-Pasi {
         Scrie 'REINNOIRE. NU sterge jocul de pe ceas sau telefon: progresul sta in el.' 'Cyan'
         Scrie '1. In WatchBridge alege iPhone-ul. Intra cu ACELASI Apple ID, daca ti-l cere.'
         Scrie '2. Alege JocCeas.ipa (calea e deja copiata: Ctrl+V) si porneste instalarea, peste cea veche.'
-        Scrie '3. Deschide Zori pe ceas. In Setari trebuie sa scrie ca mai tine 6 sau 7 zile.'
+        Scrie '3. Deschide Zori pe ceas. In Settings trebuie sa scrie "6 days left" sau "7 days left".'
     }
     Write-Host ''
 }

@@ -21,10 +21,10 @@ public enum Lume: Int, CaseIterable, Codable, Sendable {
     case cartier, neon, insula, padure, canion, arctica, vulcan, templu, nori, statie
 
     public var nume: String {
-        ["Cartierul", "Orașul neon", "Insula", "Pădurea", "Canionul", "Arctica", "Vulcanul", "Templul din junglă", "Orașul din nori", "Stația spațială"][rawValue]
+        ["Neighborhood", "Neon City", "Island", "Forest", "Canyon", "Arctic", "Volcano", "Jungle Temple", "Sky City", "Space Station"][rawValue]
     }
     public var sef: String {
-        ["Dirijabilul", "Tramvaiul-robot", "Submarinul", "Ferăstrăul", "Locomotiva", "Plugul de zăpadă", "Forja mobilă", "Idolul de piatră", "Elicopterul", "Racheta"][rawValue]
+        ["Airship", "Robot Tram", "Submarine", "Buzz Saw", "Locomotive", "Snowplow", "Mobile Forge", "Stone Idol", "Helicopter", "Rocket"][rawValue]
     }
     /// Gravitația mică lungește săritura.
     public var timpSaritura: Double { self == .statie ? 0.88 : Reglaje.timpSaritura }
@@ -39,7 +39,7 @@ public enum Comanda: UInt8, CaseIterable, Sendable { case stanga, dreapta, sus, 
 
 public enum Putere: Int, CaseIterable, Codable, Sendable {
     case magnet, casca, aurDublu, avion, scorDublu
-    public var nume: String { ["Magnet", "Cască", "Aur dublu", "Avion", "Scor dublu"][rawValue] }
+    public var nume: String { ["Magnet", "Helmet", "Double gold", "Plane", "Double score"][rawValue] }
 }
 
 /// Regula vizuală este aceeași în toate lumile: galben = sari, albastru = aluneci, roșu = schimbi banda.

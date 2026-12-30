@@ -45,9 +45,9 @@ struct Radacina: View {
         .background(Color.black.ignoresSafeArea())
         .onAppear { joc.porneste() }
         .onChange(of: estompat) { _, e in if e { joc.inFundal() } else { joc.inPrimPlan() } }
-        .alert("Înlocuiești progresul?", isPresented: Binding(get: { joc.copiePrimita != nil }, set: { if !$0 { joc.copiePrimita = nil } })) {
-            Button("Înlocuiește", role: .destructive) { joc.restaureaza() }; Button("Păstrează-l pe cel de aici", role: .cancel) { joc.copiePrimita = nil }
-        } message: { Text("iPhone-ul a trimis o copie mai veche a jocului.") }
+        .alert("Replace progress?", isPresented: Binding(get: { joc.copiePrimita != nil }, set: { if !$0 { joc.copiePrimita = nil } })) {
+            Button("Replace", role: .destructive) { joc.restaureaza() }; Button("Keep this one", role: .cancel) { joc.copiePrimita = nil }
+        } message: { Text("The iPhone sent an older copy of the game.") }
     }
 }
 private struct Pornire: View {

@@ -27,6 +27,7 @@ Răspunsurile către utilizator sunt în română, scurte, bune de citit pe tele
 ## Reguli
 - Rezoluția rămâne cea nativă. La cald se taie doar particule, decor, antialiasing, distanță.
 - Regula culorilor în toate lumile: galben = sari, albastru = aluneci, roșu cu X = ocolești.
+- Textele din joc (ceas și iPhone) sunt în engleză; numele proprii rămân cum sunt.
 - Personaje, nume, modele, sunete originale. Fără dependențe în joc, App Groups, iCloud, Game Center, push, widget-uri.
 - Repository public: fără Apple ID, parole, certificate, profile, UDID-uri, date personale. `unelte/verifica-secrete.sh` rulează în CI și înainte de push.
 - Nu schimba `ro.zori.alergare` și `ro.zori.alergare.watchkitapp`: progresul depinde de ele. Orice câmp nou în `Progres` are valoare implicită și test de migrare.

@@ -17,9 +17,9 @@ VERSIUNE NOUA A JOCULUI
   Apoi porneste Reinnoieste.
 
 TESTUL DE PERFORMANTA
-  Pe ceas: Meniu > Setari > Test performanta: 2 minute, 10 minute si
-  "Grafica veche / noua". Rapoartele apar in Zori pe iPhone:
-  apasa Copiaza si da-i-l lui Claude.
+  Pe ceas: Menu > Settings > Performance test: 2-minute, 10-minute si
+  "Old / new graphics". Rapoartele apar in Zori pe iPhone:
+  apasa Copy si da-i-l lui Claude.
 
 Apple ID-ul si parola le scrii doar in programul de semnare, nicaieri altundeva.
 Pe Mac: Proiect/pachet-acasa/Instaleaza-pe-Mac.command

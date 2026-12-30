@@ -12,7 +12,7 @@ enum Avertizare {
             let cand = e.addingTimeInterval(-86_400)
             guard cand > Date() else { return }
             let n = UNMutableNotificationContent()
-            n.title = "Zori expiră mâine"; n.body = "Pornește Reinnoieste de pe PC ca să joci mai departe. Progresul rămâne."; n.sound = .default
+            n.title = "Zori expires tomorrow"; n.body = "Run Reinnoieste on your PC to keep playing. Your progress stays."; n.sound = .default
             c.add(UNNotificationRequest(identifier: "semnatura", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: cand), repeats: false)))
         }
     }

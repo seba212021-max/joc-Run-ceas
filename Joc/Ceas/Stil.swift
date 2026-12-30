@@ -49,9 +49,9 @@ extension View {
 }
 
 func numar(_ n: Int) -> String {
-    if n < 100_000 { return n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "ro_RO"))) }
-    let (v, s) = n < 1_000_000 ? (Double(n) / 1000, "K") : n < 1_000_000_000 ? (Double(n) / 1e6, "M") : (Double(n) / 1e9, "MLD")
-    return (v < 100 ? String(format: "%.1f", v) : String(format: "%.0f", v)).replacingOccurrences(of: ".", with: ",") + s
+    if n < 100_000 { return n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US"))) }
+    let (v, s) = n < 1_000_000 ? (Double(n) / 1000, "K") : n < 1_000_000_000 ? (Double(n) / 1e6, "M") : (Double(n) / 1e9, "B")
+    return (v < 100 ? String(format: "%.1f", v) : String(format: "%.0f", v)) + s
 }
 /// „2 min”, „1 h 20 min”.
 func durata(_ s: Double) -> String {
@@ -116,7 +116,7 @@ struct TitluDetalii<V: View>: View {
     var body: some View {
         Button(action: f) {
             HStack(spacing: 6) { langa; Text(titlu).font(.lux(15, .bold)).foregroundStyle(Lux.text).lineLimit(2).lineSpacing(-2); Spacer(minLength: 2); Image(systemName: deschis ? "chevron.up" : "info.circle").font(.lux(14)).foregroundStyle(Lux.stins) }.frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).padding(.vertical, -6).accessibilityHint(deschis ? "Ascunde detaliile" : "Arată detaliile")
+        }.buttonStyle(.plain).padding(.vertical, -6).accessibilityHint(deschis ? "Hides details" : "Shows details")
     }
 }
 /// Text ajutător.
@@ -168,7 +168,7 @@ struct Pagina<C: View>: View {
 struct Inapoi: View {
     let joc: Joc, la: Ecran
     var body: some View {
-        Button { joc.apasa(); joc.ecran = la } label: { Image(systemName: "chevron.left").font(.lux(16)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(Lux.panou.opacity(0.9)).overlay(Circle().strokeBorder(Lux.contur, lineWidth: 1))).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel("Înapoi")
+        Button { joc.apasa(); joc.ecran = la } label: { Image(systemName: "chevron.left").font(.lux(16)).foregroundStyle(.white).frame(width: 34, height: 34).background(Circle().fill(Lux.panou.opacity(0.9)).overlay(Circle().strokeBorder(Lux.contur, lineWidth: 1))).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel("Back")
     }
 }
 extension View {

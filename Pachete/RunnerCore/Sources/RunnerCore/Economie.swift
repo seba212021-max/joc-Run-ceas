@@ -5,29 +5,29 @@ public struct Facilitate: Sendable {
 
     public static let toate: [Facilitate] = {
         let l: [(Lume, String, [String])] = [
-            (.cartier, "Casa cu atelier", ["Pereții", "Acoperișul", "Ușa și ferestrele", "Atelierul", "Grădina", "Turnulețul"]),
-            (.neon, "Sala de jocuri", ["Clădirea", "Firma", "Intrarea", "Jocurile", "Terasa", "Holograma"]),
-            (.insula, "Farul", ["Turnul", "Lanterna", "Casa paznicului", "Pontonul", "Barca", "Stâncile"]),
-            (.padure, "Casa din copac", ["Copacul", "Căsuța", "Acoperișul", "Scara", "Podul", "Felinarele"]),
-            (.padure, "Moara de apă", ["Moara", "Roata", "Iazul"]),
-            (.canion, "Gara veche", ["Gara", "Peronul", "Acoperișul", "Locomotiva", "Turnul de apă", "Ceasul"]),
-            (.canion, "Salonul", ["Salonul", "Fațada", "Veranda"]),
-            (.arctica, "Cabana cu observator", ["Cabana", "Acoperișul", "Cupola", "Telescopul", "Șemineul", "Sania"]),
-            (.arctica, "Patinoarul", ["Gheața", "Tribuna", "Luminile"]),
-            (.vulcan, "Forja", ["Zidurile", "Cuptorul", "Hornul", "Nicovala", "Macaraua", "Canalele de lavă"]),
-            (.vulcan, "Băile termale", ["Bazinul", "Pavilionul", "Izvorul"]),
-            (.vulcan, "Turnul cu clopot", ["Turnul", "Clopotul", "Scara"]),
-            (.templu, "Templul restaurat", ["Treptele", "Sanctuarul", "Coloanele", "Statuile", "Altarul", "Creasta"]),
-            (.templu, "Tabăra arheologilor", ["Corturile", "Săpătura", "Atelierul"]),
-            (.templu, "Grădina cu fântână", ["Fântâna", "Florile", "Pergola"]),
-            (.nori, "Moara zburătoare", ["Insula", "Turnul", "Aripile", "Casa", "Baloanele", "Podul"]),
-            (.nori, "Portul de baloane", ["Platforma", "Balonul", "Depozitul"]),
-            (.nori, "Turnul vremii", ["Turnul", "Girueta", "Paratrăsnetul"]),
-            (.statie, "Cupola orbitală", ["Baza", "Cupola", "Inelul", "Laboratorul", "Panourile", "Farul"]),
-            (.statie, "Rampa de lansare", ["Rampa", "Racheta", "Turnul"]),
-            (.statie, "Antena", ["Soclul", "Farfuria", "Releele"]),
-            (.statie, "Sera spațială", ["Sera", "Plantele", "Lumina"]),
-            (.statie, "Reactorul", ["Reactorul", "Inelele", "Scuturile"]),
+            (.cartier, "House with workshop", ["Walls", "Roof", "Door and windows", "Workshop", "Garden", "Turret"]),
+            (.neon, "Arcade", ["Building", "Sign", "Entrance", "Games", "Terrace", "Hologram"]),
+            (.insula, "Lighthouse", ["Tower", "Lantern", "Keeper's house", "Pier", "Boat", "Rocks"]),
+            (.padure, "Treehouse", ["Tree", "Cabin", "Roof", "Ladder", "Bridge", "Lanterns"]),
+            (.padure, "Watermill", ["Mill", "Wheel", "Pond"]),
+            (.canion, "Old station", ["Station", "Platform", "Roof", "Locomotive", "Water tower", "Clock"]),
+            (.canion, "Saloon", ["Saloon", "Facade", "Porch"]),
+            (.arctica, "Observatory cabin", ["Cabin", "Roof", "Dome", "Telescope", "Fireplace", "Sled"]),
+            (.arctica, "Ice rink", ["Ice", "Stands", "Lights"]),
+            (.vulcan, "Forge", ["Walls", "Furnace", "Chimney", "Anvil", "Crane", "Lava channels"]),
+            (.vulcan, "Hot springs", ["Pool", "Pavilion", "Spring"]),
+            (.vulcan, "Bell tower", ["Tower", "Bell", "Stairs"]),
+            (.templu, "Restored temple", ["Steps", "Sanctuary", "Columns", "Statues", "Altar", "Crest"]),
+            (.templu, "Archaeologists' camp", ["Tents", "Dig site", "Workshop"]),
+            (.templu, "Fountain garden", ["Fountain", "Flowers", "Pergola"]),
+            (.nori, "Flying windmill", ["Island", "Tower", "Sails", "House", "Balloons", "Bridge"]),
+            (.nori, "Balloon port", ["Platform", "Balloon", "Warehouse"]),
+            (.nori, "Weather tower", ["Tower", "Weathervane", "Lightning rod"]),
+            (.statie, "Orbital dome", ["Base", "Dome", "Ring", "Laboratory", "Panels", "Beacon"]),
+            (.statie, "Launch pad", ["Pad", "Rocket", "Tower"]),
+            (.statie, "Antenna", ["Base", "Dish", "Relays"]),
+            (.statie, "Space greenhouse", ["Greenhouse", "Plants", "Light"]),
+            (.statie, "Reactor", ["Reactor", "Rings", "Shields"]),
         ]
         return l.enumerated().map { Facilitate(id: $0, lume: $1.0, nume: $1.1, parti: $1.2) }
     }()
@@ -83,11 +83,11 @@ public struct Insigna: Sendable, Equatable {
     public let nume: String
     /// Combinație unică: forma, culoarea și câte stele are.
     public let forma: Int, culoare: Int, stele: Int
-    public static let nume = ["Pana de bronz", "Pana de argint", "Pana de aur", "Inima de rubin", "Scutul de safir", "Steaua de smarald", "Coroana de ametist", "Cometa", "Fulgerul", "Soarele", "Luna plină", "Galaxia"]
+    public static let nume = ["Bronze feather", "Silver feather", "Golden feather", "Ruby heart", "Sapphire shield", "Emerald star", "Amethyst crown", "Comet", "Lightning", "Sun", "Full moon", "Galaxy"]
     /// `n` începe de la 1.
     public init(_ n: Int) {
         let i = max(1, n) - 1
-        nume = i < Self.nume.count ? Self.nume[i] : "Legenda \(i - Self.nume.count + 1)"
+        nume = i < Self.nume.count ? Self.nume[i] : "Legend \(i - Self.nume.count + 1)"
         forma = i % 6; culoare = (i + i / 6) % 12; stele = 1 + i / 12
     }
 }
@@ -96,7 +96,7 @@ public enum Cufar: String, Codable, CaseIterable, Sendable {
     case gratuit, zilnic, diamant, dinCursa
 
     public var nume: String {
-        switch self { case .gratuit: "Cufăr gratuit"; case .zilnic: "Cufăr zilnic"; case .diamant: "Cufăr de diamante"; case .dinCursa: "Cufărul lui Ciordilă" }
+        switch self { case .gratuit: "Free chest"; case .zilnic: "Daily chest"; case .diamant: "Diamond chest"; case .dinCursa: "Ciordilă's chest" }
     }
     public static let cheiPentruDiamant = 3
     public static let pauzaGratuit = 6.0 * 3600
@@ -113,10 +113,10 @@ public enum Cufar: String, Codable, CaseIterable, Sendable {
     /// Textul cu șansele, afișat înainte de deschidere.
     public var sanse: String {
         let c = continut
-        var t = "Sigur: \(c.aur.lowerBound)–\(c.aur.upperBound) aur, \(c.fragmente.lowerBound)–\(c.fragmente.upperBound) fragmente."
+        var t = "Guaranteed: \(c.aur.lowerBound)–\(c.aur.upperBound) gold, \(c.fragmente.lowerBound)–\(c.fragmente.upperBound) fragments."
         let d = c.diamante.lowerBound == c.diamante.upperBound ? "\(c.diamante.lowerBound)" : "\(c.diamante.lowerBound)–\(c.diamante.upperBound)"
-        t += c.sansaDiamante >= 1 ? " Sigur: \(d) diamante." : " \(Int(c.sansaDiamante * 100))%: \(d) diamant\(c.diamante.upperBound > 1 ? "e" : "")."
-        if c.sansaCheie > 0 { t += " \(Int(c.sansaCheie * 100))%: o cheie." }
+        t += c.sansaDiamante >= 1 ? " Guaranteed: \(d) diamonds." : " \(Int(c.sansaDiamante * 100))%: \(d) diamond\(c.diamante.upperBound > 1 ? "s" : "")."
+        if c.sansaCheie > 0 { t += " \(Int(c.sansaCheie * 100))%: 1 key." }
         return t
     }
 }
@@ -129,14 +129,14 @@ public struct Recompensa: Codable, Equatable, Sendable {
 public struct Personaj: Sendable {
     public let nume: String, descriere: String
     public static let toate: [Personaj] = [
-        .init(nume: "Zori", descriere: "panda roșu, curier"), .init(nume: "Pixi", descriere: "liliac DJ"), .init(nume: "Coral", descriere: "vidră surferă"),
-        .init(nume: "Ghindă", descriere: "arici explorator"), .init(nume: "Rocco", descriere: "armadillo miner"), .init(nume: "Fulg", descriere: "morsă tânără"),
-        .init(nume: "Jar", descriere: "salamandră fierar"), .init(nume: "Kiko", descriere: "tapir arheolog"), .init(nume: "Brisa", descriere: "pelican pilot"), .init(nume: "Nova", descriere: "axolotl astronaut"),
+        .init(nume: "Zori", descriere: "red panda, courier"), .init(nume: "Pixi", descriere: "bat DJ"), .init(nume: "Coral", descriere: "surfer otter"),
+        .init(nume: "Ghindă", descriere: "explorer hedgehog"), .init(nume: "Rocco", descriere: "armadillo miner"), .init(nume: "Fulg", descriere: "young walrus"),
+        .init(nume: "Jar", descriere: "blacksmith salamander"), .init(nume: "Kiko", descriere: "archaeologist tapir"), .init(nume: "Brisa", descriere: "pilot pelican"), .init(nume: "Nova", descriere: "astronaut axolotl"),
     ]
     public static let costume: [[String]] = [
-        ["Curier", "Poștaș de iarnă", "Curier de noapte", "Pandă de aur"], ["DJ", "Neon roz", "Disco", "Liliac de cristal"], ["Surfer", "Salvamar", "Pirat", "Perla mării"],
-        ["Explorator", "Cercetaș", "Apicultor", "Arici regal"], ["Miner", "Șerif", "Pompier", "Armură de topaz"], ["Căciulă roșie", "Schior", "Pescar", "Colți de gheață"],
-        ["Fierar", "Alchimist", "Sudor", "Salamandră solară"], ["Arheolog", "Profesor", "Paznic", "Mască de jad"], ["Pilot", "Aviator retro", "Marinar", "Aripi de aur"], ["Astronaut", "Inginer", "Robot", "Nebuloasa"],
+        ["Courier", "Winter postman", "Night courier", "Golden panda"], ["DJ", "Neon pink", "Disco", "Crystal bat"], ["Surfer", "Lifeguard", "Pirate", "Sea pearl"],
+        ["Explorer", "Scout", "Beekeeper", "Royal hedgehog"], ["Miner", "Sheriff", "Firefighter", "Topaz armor"], ["Red beanie", "Skier", "Fisherman", "Ice tusks"],
+        ["Blacksmith", "Alchemist", "Welder", "Solar salamander"], ["Archaeologist", "Professor", "Guard", "Jade mask"], ["Pilot", "Retro aviator", "Sailor", "Golden wings"], ["Astronaut", "Engineer", "Robot", "Nebula"],
     ]
 }
 
@@ -149,23 +149,24 @@ public struct Misiune: Codable, Equatable, Sendable {
     public var gata: Bool { progres >= tinta }
 
     public var text: String {
-        let c = intrOCursa ? " într\u{2011}o cursă" : ""
+        let c = intrOCursa ? " in one run" : "", ori = tinta == 1 ? "once" : "\(tinta) times"
+        func n(_ unul: String) -> String { "\(tinta) \(unul)\(tinta == 1 ? "" : "s")" }
         switch contor {
-        case .metri: return "Aleargă \(tinta) m\(c)"
-        case .aur: return "Strânge \(tinta) aur\(c)"
-        case .sarituri: return "Sari de \(tinta) ori\(c)"
-        case .alunecari: return "Alunecă de \(tinta) ori\(c)"
-        case .mutari: return "Schimbă banda de \(tinta) ori\(c)"
-        case .puteri: return "Ia \(tinta) power-up-uri\(c)"
-        case .magneti: return "Ia \(tinta) magneți\(c)"
-        case .avioane: return "Zboară de \(tinta) ori\(c)"
-        case .bombe: return "Șutează \(tinta) bombe albastre\(c)"
-        case .sefi: return tinta == 1 ? "Învinge un șef\(c)" : "Învinge \(tinta) șefi\(c)"
-        case .hoti: return "Prinde-l pe Ciordilă de \(tinta) ori\(c)"
-        case .bonusuri: return "Intră de \(tinta) ori în zona bonus\(c)"
-        case .puncte: return "Treci de \(tinta) puncte de control\(c)"
-        case .metriFaraMagnet: return "\(tinta) m fără magnet"
-        case .metriFaraAtingere: return "\(tinta) m fără nicio atingere"
+        case .metri: return "Run \(tinta) m\(c)"
+        case .aur: return "Collect \(tinta) gold\(c)"
+        case .sarituri: return "Jump \(ori)\(c)"
+        case .alunecari: return "Slide \(ori)\(c)"
+        case .mutari: return "Change lanes \(ori)\(c)"
+        case .puteri: return "Pick up \(n("power-up"))\(c)"
+        case .magneti: return "Pick up \(n("magnet"))\(c)"
+        case .avioane: return "Fly \(ori)\(c)"
+        case .bombe: return "Kick \(n("blue bomb"))\(c)"
+        case .sefi: return tinta == 1 ? "Defeat a boss\(c)" : "Defeat \(tinta) bosses\(c)"
+        case .hoti: return "Catch Ciordilă \(ori)\(c)"
+        case .bonusuri: return "Enter the bonus zone \(ori)\(c)"
+        case .puncte: return "Pass \(n("checkpoint"))\(c)"
+        case .metriFaraMagnet: return "\(tinta) m without a magnet"
+        case .metriFaraAtingere: return "\(tinta) m without a single hit"
         }
     }
 

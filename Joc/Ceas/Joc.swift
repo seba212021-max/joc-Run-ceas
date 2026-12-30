@@ -338,26 +338,26 @@ final class Joc {
             case .trambulina: sunet.canta("salt"); vibreaza(.directionUp)
             case .vant: sunet.canta("banda"); vibreaza(.directionUp)
             case .atingere: sunet.canta("atinge"); vibreaza(.retry)
-            case .cascaSparta: sunet.canta("casca"); vibreaza(.retry); mesaj("Casca te-a salvat!")
+            case .cascaSparta: sunet.canta("casca"); vibreaza(.retry); mesaj("Helmet saved you!")
             case .impact: sunet.canta("impact", 1); vibreaza(.failure); lovit(c)
             case .continuare: break
             case .putere(let p): sunet.canta("putere"); vibreaza(.directionUp); mesaj(p.nume + "!")
             case .putereSeTermina: sunet.canta("avert"); vibreaza(.directionDown)
             case .putereGata: sunet.canta("gata", 0.5)
-            case .cheie: sunet.canta("cheie"); vibreaza(.directionUp); mesaj("+1 cheie")
-            case .diamant: sunet.canta("diamant"); vibreaza(.directionUp); mesaj("+1 diamant")
+            case .cheie: sunet.canta("cheie"); vibreaza(.directionUp); mesaj("+1 key")
+            case .diamant: sunet.canta("diamant"); vibreaza(.directionUp); mesaj("+1 diamond")
             case .punctControl(let m): sunet.canta("punct"); vibreaza(.click); mesaj("\(m) m!", mare: true)
-            case .hotApare: sunet.canta("hot"); vibreaza(.notification); mesaj("Prinde hoțul!", mare: true)
+            case .hotApare: sunet.canta("hot"); vibreaza(.notification); mesaj("Catch the thief!", mare: true)
             case .hotArunca: break
-            case .hotLovit(let n, let k, let q): sunet.canta("prins"); vibreaza(.success); mesaj("Prins! +\(Int(Double(n) * c.pregatire.inmultireAur)) aur" + (k ? " +cheie" : "") + (q ? " +cufăr" : ""), mare: true)
-            case .hotScapa: sunet.canta("ras"); mesaj("Ciordilă a scăpat…")
-            case .sefApare: sunet.canta("sef"); sunet.muzica("sef"); vibreaza(.start); mesaj("ȘEF: \(c.pregatire.lume.sef)", mare: true); if p.victoriiSef.allSatisfy({ $0 == 0 }) { DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.mesaj("Intră în bombele albastre!", mare: true) } }
+            case .hotLovit(let n, let k, let q): sunet.canta("prins"); vibreaza(.success); mesaj("Caught! +\(Int(Double(n) * c.pregatire.inmultireAur)) gold" + (k ? " +key" : "") + (q ? " +chest" : ""), mare: true)
+            case .hotScapa: sunet.canta("ras"); mesaj("Ciordilă got away…")
+            case .sefApare: sunet.canta("sef"); sunet.muzica("sef"); vibreaza(.start); mesaj("BOSS: \(c.pregatire.lume.sef)", mare: true); if p.victoriiSef.allSatisfy({ $0 == 0 }) { DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.mesaj("Run into the blue bombs!", mare: true) } }
             case .sefArunca: sunet.canta("bomba")
             case .bombaLovita: sunet.canta("sut"); vibreaza(.directionUp)
-            case .sefLovit(let r): sunet.canta("lovit"); vibreaza(.success); if r > 0 { mesaj("Lovit! Încă \(r)") }
-            case .sefInvins(let a, let d): sunet.canta("invins"); vibreaza(.success); mesaj("Învins! +\(Int(Double(a) * c.pregatire.inmultireAur)) aur +\(d) ♦", mare: true); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
-            case .sefPleaca: mesaj("Șeful a fugit"); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
-            case .bonusIntrare: sunet.canta("portal"); vibreaza(.success); afisaj.fulger += 1; mesaj("ZONA BONUS!", mare: true)
+            case .sefLovit(let r): sunet.canta("lovit"); vibreaza(.success); if r > 0 { mesaj("Hit! \(r) to go") }
+            case .sefInvins(let a, let d): sunet.canta("invins"); vibreaza(.success); mesaj("Defeated! +\(Int(Double(a) * c.pregatire.inmultireAur)) gold +\(d) ♦", mare: true); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
+            case .sefPleaca: mesaj("The boss got away"); sunet.muzica("lume\(c.pregatire.lume.rawValue)")
+            case .bonusIntrare: sunet.canta("portal"); vibreaza(.success); afisaj.fulger += 1; mesaj("BONUS ZONE!", mare: true)
             case .bonusIesire: sunet.canta("portal", 0.6); afisaj.fulger += 1
             case .decolare: sunet.canta("avion"); vibreaza(.directionUp)
             case .parasuta: sunet.canta("gata")
@@ -370,7 +370,7 @@ final class Joc {
         let cost = c.costContinuare
         if mod == .tutorial {       // te ridici singur, gratis
             faza = .lovit(cost: 0)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { self.mesaj("Mai încearcă!"); self.continua() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { self.mesaj("Try again!"); self.continua() }
             return
         }
         faza = .lovit(cost: nil)

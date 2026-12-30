@@ -5,6 +5,7 @@
 2. Peisajul se schimbă cu fiecare dintre cele 10 lumi. Lumea următoare cere facilitățile curente la maximum plus diamante. Lumile 1–3 au o facilitate, 4–6 două, 7–9 trei, iar lumea 10 are cinci. Prețurile și recompensele cresc cu lumea.
 3. Diamantele plătesc și nivelul premium: fără așteptare, fără aur mult.
 4. Rebirth costă diamante și dă aur x2, apoi x3, x4 și tot așa, plus o insignă nouă de fiecare dată. Înlocuiește „bonusul permanent de aur” din document.
+5. Textele jocului (ceas și iPhone) sunt în engleză; înlocuiește „Interfața este în română” din document. Numele proprii alese de utilizator (Zori, Ciordilă, Ghindă, Fulg…) rămân neschimbate. Pachetul de instalare de pe PC și documentația rămân în română.
 
 ## Joc
 - Viteza: 9 → 18 m/s în primele 150 s, apoi până la 28 m/s la 900 s. Documentul cerea 22 m/s la 150 s; schimbat pentru cerința 1. Generatorul păstrează cel puțin 0,7 s de reacție la orice viteză.

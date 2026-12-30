@@ -11,7 +11,7 @@ enum Termic {
         let p = ProcessInfo.processInfo
         switch p.thermalState { case .critical: return 2; case .serious: return 1; default: return p.isLowPowerModeEnabled ? 1 : 0 }
     }
-    static var nume: String { switch ProcessInfo.processInfo.thermalState { case .nominal: "normal"; case .fair: "ușor cald"; case .serious: "cald"; case .critical: "foarte cald"; @unknown default: "necunoscut" } }
+    static var nume: String { switch ProcessInfo.processInfo.thermalState { case .nominal: "normal"; case .fair: "slightly warm"; case .serious: "warm"; case .critical: "hot"; @unknown default: "unknown" } }
 }
 
 /// Raportul trimis pe iPhone în JSON.
@@ -46,9 +46,10 @@ final class TestPerformanta {
     enum Fel: Double { case scurt = 120, lung = 600, automat = 9, comparatie = 360 }
     /// Grafica veche, fiecare îmbunătățire singură, apoi toate. Cinci runde alternate a câte 12 s.
     nonisolated static let variante: [(String, Grafica)] = {
-        var v: [(String, Grafica)] = [("veche", [])]
-        for (g, n) in Grafica.nume where Grafica.inCursa.contains(g) { v.append(("+ " + n, g)) }
-        v.append(("toate", Grafica.inCursa)); return v
+        let afisat = ["praf": "dust", "contur": "outline", "monede": "coins", "paleta": "palette"]
+        var v: [(String, Grafica)] = [("old", [])]
+        for (g, n) in Grafica.nume where Grafica.inCursa.contains(g) { v.append(("+ " + (afisat[n] ?? n), g)) }
+        v.append(("all", Grafica.inCursa)); return v
     }()
     nonisolated static let felie = 12.0
     static var lume: Lume { Fisiere.model("l9_cer") != nil ? .statie : .cartier }
@@ -180,11 +181,11 @@ struct EcranTest: View {
     var body: some View {
         Pagina(joc: joc, titlu: "Test", inapoi: .setari, bani: []) {
             if let r = joc.ultimulRaport { RandRaport(r: r) }
-            Button { joc.ruleazaTest(.scurt) } label: { Text("Test de 2 minute").font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
-            Button { joc.ruleazaTest(.lung) } label: { Text("Test de 10 minute").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
-            Button { joc.ruleazaTest(.comparatie) } label: { Text("Grafica veche / nouă").font(.lux(15)).lineLimit(1).minimumScaleFactor(0.87).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
-            Nota("Comparația ține 6 minute și arată cât costă fiecare îmbunătățire.").padding(.horizontal, 5)
-            Nota("Un bot aleargă la viteza maximă, cu șeful și toate efectele. Ține ceasul la mână, cu ecranul spre tine, și atinge-l din când în când, ca să nu se stingă. Raportul ajunge singur pe iPhone.").padding(.horizontal, 5)
+            Button { joc.ruleazaTest(.scurt) } label: { Text("2-minute test").font(.lux(15, .bold)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonAuriu()).principal()
+            Button { joc.ruleazaTest(.lung) } label: { Text("10-minute test").font(.lux(15)).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
+            Button { joc.ruleazaTest(.comparatie) } label: { Text("Old / new graphics").font(.lux(15)).lineLimit(1).minimumScaleFactor(0.87).frame(maxWidth: .infinity).frame(height: 46) }.buttonStyle(ButonDiscret())
+            Nota("The comparison takes 6 minutes and shows what each improvement costs.").padding(.horizontal, 5)
+            Nota("A bot runs at top speed, with the boss and all effects. Keep the watch on your wrist, screen facing you, and tap it now and then so it stays on. The report goes to your iPhone on its own.").padding(.horizontal, 5)
         }
     }
 }
@@ -193,27 +194,27 @@ struct RandRaport: View {
     var body: some View {
         Cartonas {
             VStack(alignment: .leading, spacing: 4) {
-                HStack { Text("\(z(r.total.fps)) fps").font(.lux(22, .bold)).foregroundStyle(.white); Spacer(); Text(r.trecut ? "Trecut" : "Sub prag").font(.lux(14, .bold)).foregroundStyle(r.trecut ? Lux.gata : Lux.pericol) }
-                if r.simulator { Nota("Simulator: nu dovedește nimic despre ceas.") }
-                ForEach([("1% cele mai lente", "\(z(r.total.unuLaSutaJos)) fps"), ("95% sub", "\(z(r.total.p95ms)) ms"), ("99% sub", "\(z(r.total.p99ms)) ms"), ("sub 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("cadre pierdute", "\(r.total.pierdute)"), ("cel mai lung", "\(z(r.total.celMaiLungMs)) ms"), ("ultimul minut", "\(z(r.ultimulMinut.fps)) fps"), ("joc pe cadru", "\(z(r.msProcesorPeCadru)) ms"), ("procesor", "\(z(r.msProcesorToatePeCadru)) ms"), ("memorie", "\(z(r.memorieMaximaMB)) MB"), ("temperatură", r.temperaturaMaxima), ("treapta", r.treapta), ("durată", "\(Int(r.total.secunde)) s"), ("versiune", r.versiune)], id: \.0) { a, b in rand(a, b) }
+                HStack { Text("\(z(r.total.fps)) fps").font(.lux(22, .bold)).foregroundStyle(.white); Spacer(); Text(r.trecut ? "Passed" : "Below target").font(.lux(14, .bold)).foregroundStyle(r.trecut ? Lux.gata : Lux.pericol) }
+                if r.simulator { Nota("Simulator: proves nothing about the watch.") }
+                ForEach([("slowest 1%", "\(z(r.total.unuLaSutaJos)) fps"), ("95% under", "\(z(r.total.p95ms)) ms"), ("99% under", "\(z(r.total.p99ms)) ms"), ("under 20 ms", "\(z(r.total.subt20msLaSuta))%"), ("lost frames", "\(r.total.pierdute)"), ("longest", "\(z(r.total.celMaiLungMs)) ms"), ("last minute", "\(z(r.ultimulMinut.fps)) fps"), ("game per frame", "\(z(r.msProcesorPeCadru)) ms"), ("CPU", "\(z(r.msProcesorToatePeCadru)) ms"), ("memory", "\(z(r.memorieMaximaMB)) MB"), ("temperature", r.temperaturaMaxima), ("quality", r.treapta), ("duration", "\(Int(r.total.secunde)) s"), ("version", r.versiune)], id: \.0) { a, b in rand(a, b) }
                 if let v = r.comparatie {
-                    Text("Fps · joc · procesor").font(.lux(13, .bold)).foregroundStyle(Lux.text).padding(.top, 4)
+                    Text("Fps · game · CPU").font(.lux(13, .bold)).foregroundStyle(Lux.text).padding(.top, 4)
                     ForEach(v, id: \.nume) { x in rand(x.nume, "\(z(x.fps)) · \(z(x.jocMs, 2)) · \(z(x.procesorMs, 2))") }
                 }
             }
         }
     }
     private func rand(_ a: String, _ b: String) -> some View { HStack { Text(a).font(.lux(13, .medium)).foregroundStyle(Lux.stins); Spacer(minLength: 2); Text(b).font(.lux(13)).monospacedDigit().foregroundStyle(.white) }.lineLimit(1) }
-    private func z(_ x: Double, _ n: Int = 1) -> String { String(format: "%.\(n)f", x).replacingOccurrences(of: ".", with: ",") }
+    private func z(_ x: Double, _ n: Int = 1) -> String { String(format: "%.\(n)f", x) }
 }
 /// Starea testului, jos, cât aleargă botul.
 struct StareTest: View {
     let joc: Joc, t: TestPerformanta
     var body: some View {
         VStack(spacing: 5) {
-            Text(t.fel == .automat ? "Aleg grafica…" : "\(Int(t.trecut)) / \(Int(t.fel.rawValue)) s · \(Int(t.fps.rounded())) fps").font(.lux(13)).monospacedDigit().foregroundStyle(.white).umbraText()
+            Text(t.fel == .automat ? "Picking graphics…" : "\(Int(t.trecut)) / \(Int(t.fel.rawValue)) s · \(Int(t.fps.rounded())) fps").font(.lux(13)).monospacedDigit().foregroundStyle(.white).umbraText()
             Bara(f: t.trecut / t.fel.rawValue)
-            if t.fel != .automat { Button { joc.opresteTest() } label: { Text("Oprește").font(.lux(14)).frame(width: 96, height: 44) }.buttonStyle(ButonDiscret(raza: 22)) }
+            if t.fel != .automat { Button { joc.opresteTest() } label: { Text("Stop").font(.lux(14)).frame(width: 96, height: 44) }.buttonStyle(ButonDiscret(raza: 22)) }
         }.padding(.horizontal, 30).padding(.bottom, 10).frame(maxHeight: .infinity, alignment: .bottom)
     }
 }

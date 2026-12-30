@@ -23,8 +23,8 @@ public struct Pregatire: Sendable {
 public enum Avantaj: Int, CaseIterable, Codable, Sendable {
     case aurInPlus, aurDubluLung, magnetLung, startCuCasca, rezistent, scorInPlus, spargeSefi, cufereBogate, zborLung, continuareGratis
     public var text: String {
-        ["+8% aur", "Aur dublu cu 25% mai lung", "Magnet cu 25% mai lung", "Pornește cu cască", "Rezistă la mai multe atingeri",
-         "+10% scor", "+30% aur de la șefi", "Mai mult aur în cufere", "Avion cu 25% mai lung", "Prima continuare e gratuită"][rawValue]
+        ["+8% gold", "+25% double gold time", "+25% magnet time", "Starts with a helmet", "Survives more hits",
+         "+10% score", "+30% gold from bosses", "More gold in chests", "+25% plane time", "First continue is free"][rawValue]
     }
 }
 
@@ -468,8 +468,8 @@ public final class Cursa {
     // MARK: Tutorialul: un traseu fix, sub 40 de secunde
 
     public static let pasiTutorial: [(z: Double, text: String, comanda: Comanda?)] = [
-        (12, "Glisează la dreapta", .dreapta), (62, "Glisează la stânga", .stanga), (112, "Glisează în sus: sari", .sus),
-        (162, "Glisează în jos: aluneci", .jos), (212, "Strânge aurul!", nil), (262, "Magnetul atrage tot aurul", nil), (315, "Gata! Prinde hoțul!", nil),
+        (12, "Swipe right", .dreapta), (62, "Swipe left", .stanga), (112, "Swipe up to jump", .sus),
+        (162, "Swipe down to slide", .jos), (212, "Collect the gold!", nil), (262, "The magnet pulls in all gold", nil), (315, "Ready! Catch the thief!", nil),
     ]
     public static let sfarsitTutorial = 330.0
     private static func tutorial(_ c: inout Camp) {

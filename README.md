@@ -1,6 +1,6 @@
 # Zori: alergare 3D pentru Apple Watch
 
-Un endless runner pentru Apple Watch Series 10 de 46 mm: 10 lumi, 10 personaje, 23 de facilități de construit, șefi, misiuni și rebirth. Se instalează cu un Apple ID gratuit și se reînnoiește la 7 zile.
+Un endless runner pentru Apple Watch Series 10 de 46 mm: 10 lumi, 10 personaje, 23 de facilități de construit, șefi, misiuni și rebirth. Textele jocului sunt în engleză. Se instalează cu un Apple ID gratuit și se reînnoiește la 7 zile.
 
 **60 fps: neverificat pe ceas.** Până acum jocul a rulat doar în simulator.
 
@@ -37,14 +37,14 @@ Apple ID-ul și parola le scrii doar în WatchBridge. E un program neoficial, ia
 2. Leagă iPhone-ul și dă dublu-click pe **Reinnoieste**.
 3. În WatchBridge: același Apple ID, același `JocCeas.ipa`, instalare peste.
 
-Nu e un singur buton: semnarea mai cere câteva clicuri în WatchBridge. Jocul te anunță cu o zi înainte, iar în Setări vezi câte zile mai ai.
+Nu e un singur buton: semnarea mai cere câteva clicuri în WatchBridge. Jocul te anunță cu o zi înainte, iar în Settings vezi câte zile mai ai.
 
 ## 4. Testul de performanță
 
 1. Încarcă ceasul peste 50% și oprește Low Power Mode.
-2. Pe ceas: Meniu > Setări > Test performanță > **Test de 2 minute**, apoi cel de **10 minute**.
-3. În același loc: **Grafica veche / nouă**, 6 minute. Compară singur grafica veche cu fiecare îmbunătățire.
-4. Pe iPhone, în Zori, deschide raportul, apasă **Copiază** și trimite-l lui Claude.
+2. Pe ceas: Menu > Settings > Performance test > **2-minute test**, apoi **10-minute test**.
+3. În același loc: **Old / new graphics**, 6 minute. Compară singur grafica veche cu fiecare îmbunătățire.
+4. Pe iPhone, în Zori, deschide raportul, apasă **Copy** și trimite-l lui Claude.
 
 ## Dacă ceva nu merge
 
@@ -54,7 +54,7 @@ Nu e un singur buton: semnarea mai cere câteva clicuri în WatchBridge. Jocul t
 | Untrusted Developer | Pasul 4 de la Instalează. |
 | Jocul nu mai pornește | Au trecut cele 7 zile: Reinnoieste. |
 | Limită de App ID-uri sau aplicații | Contul gratuit permite 3 aplicații și 10 identificatori pe săptămână. Așteaptă sau șterge altă aplicație instalată așa. |
-| Progres pierdut | În Zori pe iPhone, atinge o copie și apasă **Trimite pe ceas**. |
+| Progres pierdut | În Zori pe iPhone, atinge o copie și apasă **Send to watch**. |
 
 ## Siguranță
 

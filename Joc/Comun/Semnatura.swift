@@ -9,8 +9,8 @@ enum Semnatura {
     static let expira: Date? = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision").flatMap { try? Data(contentsOf: $0) }.flatMap(Profil.expirare)
     static var zile: Int? { expira.map { Int(($0.timeIntervalSinceNow / 86_400).rounded(.down)) } }
     static var text: String {
-        guard let e = expira, let z = zile else { return "Build fără semnătură (simulator sau test)." }
-        let d = e.formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "ro_RO")))
-        return z < 0 ? "A expirat. Reinstalează peste, de pe PC." : (z == 0 ? "Expiră azi" : z == 1 ? "Mai ține o zi" : "Mai ține \(z) zile") + " (\(d)). Reinstalează peste ea de pe PC; progresul rămâne."
+        guard let e = expira, let z = zile else { return "Unsigned build (simulator or test)." }
+        let d = e.formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "en_GB")))
+        return z < 0 ? "Expired. Reinstall over it from your PC." : (z == 0 ? "Expires today" : z == 1 ? "1 day left" : "\(z) days left") + " (\(d)). Reinstall over it from your PC; your progress stays."
     }
 }

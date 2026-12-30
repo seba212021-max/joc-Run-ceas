@@ -37,7 +37,7 @@ final class Telefon: NSObject, WCSessionDelegate {
     private func exemplu() {
         var p = Progres(); p.aur = 48_600; p.diamante = 277
         if let d = try? Salvare.scrie(p) { copii = [Copie(id: acum.timeIntervalSince1970, date: d), Copie(id: acum.timeIntervalSince1970 - 90_000, date: d)] }
-        rapoarte = [RaportPrimit(id: "exemplu.json", text: "{}", titlu: "Raport de probă")]
+        rapoarte = [RaportPrimit(id: "exemplu.json", text: "{}", titlu: "Sample report")]
     }
     private func incarcaRapoarte() {
         let f = (try? FileManager.default.contentsOfDirectory(at: folderRapoarte, includingPropertiesForKeys: nil)) ?? []
@@ -57,8 +57,8 @@ final class Telefon: NSObject, WCSessionDelegate {
     }
     func trimite(_ c: Copie) {
         let s = WCSession.default
-        guard WCSession.isSupported(), s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { stare = "Ceasul nu e legat sau jocul nu e instalat pe el."; return }
-        s.transferUserInfo(["restaureaza": c.date]); stare = "Trimis. Deschide Zori pe ceas și confirmă acolo."
+        guard WCSession.isSupported(), s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { stare = "The watch isn't connected or the game isn't installed on it."; return }
+        s.transferUserInfo(["restaureaza": c.date]); stare = "Sent. Open Zori on the watch and confirm there."
     }
     private func ia(_ m: [String: Any]) {
         DispatchQueue.main.async { [self] in
@@ -88,32 +88,32 @@ struct Principal: View {
         NavigationStack {
             List {
                 Group {
-                Section("Semnătura de 7 zile") {
+                Section("7-day signature") {
                     Label(Semnatura.text, systemImage: (Semnatura.zile ?? 9) <= 1 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill").foregroundStyle((Semnatura.zile ?? 9) <= 1 ? Lux.pericol : .white).id(t.acum)
-                    Text("Versiunea \(Semnatura.versiune)").foregroundStyle(.secondary)
+                    Text("Version \(Semnatura.versiune)").foregroundStyle(.secondary)
                 }
-                Section("Progresul de pe ceas") {
-                    if t.copii.isEmpty { Text("Încă nicio copie. Deschide Zori pe ceas și joacă o cursă.").foregroundStyle(.secondary) }
+                Section("Watch progress") {
+                    if t.copii.isEmpty { Text("No copies yet. Open Zori on the watch and play a run.").foregroundStyle(.secondary) }
                     ForEach(t.copii) { c in
                         Button { deTrimis = c } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(Date(timeIntervalSince1970: c.id).formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute().locale(Locale(identifier: "ro_RO")))).foregroundStyle(.primary)
-                                if let p = try? Salvare.citeste(c.date) { Text("\(p.lume.nume) · \(p.aur) aur · \(p.diamante) diamante · aur x\(p.prestigiu + 1)").font(.footnote).foregroundStyle(.secondary) }
+                                Text(Date(timeIntervalSince1970: c.id).formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute().locale(Locale(identifier: "en_GB")))).foregroundStyle(.primary)
+                                if let p = try? Salvare.citeste(c.date) { Text("\(p.lume.nume) · \(p.aur) gold · \(p.diamante) diamonds · gold x\(p.prestigiu + 1)").font(.footnote).foregroundStyle(.secondary) }
                             }
                         }
                     }
                     if !t.stare.isEmpty { Text(t.stare).font(.footnote).foregroundStyle(.secondary) }
                 }
                 Section {
-                    if t.rapoarte.isEmpty { Text("Încă niciun raport.").foregroundStyle(.secondary) }
+                    if t.rapoarte.isEmpty { Text("No reports yet.").foregroundStyle(.secondary) }
                     ForEach(t.rapoarte) { r in NavigationLink { DetaliuRaport(r: r) } label: { VStack(alignment: .leading) { Text(r.titlu); Text(r.id).font(.footnote).foregroundStyle(.secondary) } } }
-                } header: { Text("Teste de performanță") } footer: { Text("Pe ceas: Meniu, Setări, Test performanță. Raportul vine singur aici.") }
+                } header: { Text("Performance tests") } footer: { Text("On the watch: Menu, Settings, Performance test. The report arrives here on its own.") }
                 }.listRowBackground(Lux.card)
             }
             .scrollContentBackground(.hidden).background(Lux.fundal.ignoresSafeArea())
             .navigationTitle("Zori")
-            .confirmationDialog("Pui copia asta pe ceas? Progresul de acolo se înlocuiește, după ce confirmi pe ceas.", isPresented: Binding(get: { deTrimis != nil }, set: { if !$0 { deTrimis = nil } }), titleVisibility: .visible) {
-                Button("Trimite pe ceas") { if let c = deTrimis { t.trimite(c) }; deTrimis = nil }; Button("Renunță", role: .cancel) { deTrimis = nil }
+            .confirmationDialog("Put this copy on the watch? It replaces the progress there once you confirm on the watch.", isPresented: Binding(get: { deTrimis != nil }, set: { if !$0 { deTrimis = nil } }), titleVisibility: .visible) {
+                Button("Send to watch") { if let c = deTrimis { t.trimite(c) }; deTrimis = nil }; Button("Cancel", role: .cancel) { deTrimis = nil }
             }
         }
     }
@@ -123,6 +123,6 @@ struct DetaliuRaport: View {
     var body: some View {
         ScrollView { Text(r.text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding() }
             .navigationTitle(r.titlu).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ShareLink(item: r.text); Button("Copiază", systemImage: "doc.on.doc") { UIPasteboard.general.string = r.text } }
+            .toolbar { ShareLink(item: r.text); Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = r.text } }
     }
 }
