@@ -193,7 +193,7 @@ struct Personaje: View {
         ZStack {
             HStack { Sag("chevron.left", i > 0, 22) { muta(i - 1) }; Spacer(); Sag("chevron.right", i < 9, 22) { muta(i + 1) } }.padding(.horizontal, 2).padding(.top, 82).frame(maxHeight: .infinity, alignment: .top)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 7) { Inapoi(joc: joc, la: .meniu); Text(x.nume).font(.lux(17, .bold)).foregroundStyle(.white).umbraText(); Pret(fel: .diamant, n: p.diamante, m: 13).umbraText() }
+                HStack(spacing: 7) { Inapoi(joc: joc, la: .meniu); VStack(alignment: .leading, spacing: 0) { Text(x.nume).font(.lux(17, .bold)).foregroundStyle(.white); Pret(fel: .diamant, n: p.diamante, m: 13) }.umbraText() }
                 Text(Avantaj(rawValue: i)!.text).font(.lux(13, .medium)).foregroundStyle(.white).umbraText().lineLimit(1).minimumScaleFactor(0.9).frame(maxWidth: .infinity)
             }.padding(.leading, 6).padding(.trailing, 6).padding(.top, 4).frame(maxHeight: .infinity, alignment: .top)
             VStack(spacing: 4) {

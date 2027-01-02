@@ -8,6 +8,11 @@ TIP=$(xcrun simctl list devicetypes | sed -nE 's/^Apple Watch Series 10 \(46mm\)
 [ -n "$TIP" ] || { echo "Lipsește tipul Series 10 (46mm)"; exit 1; }
 RT=$(xcrun simctl list runtimes watchOS -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable']]; r.sort(key=lambda x:[int(p) for p in x['version'].split('.')]); print(r[-1]['identifier'])")
 D=$(xcrun simctl create "Zori S10 46" "$TIP" "$RT"); echo "Simulator: $TIP, $RT"
+# În CI, capturile au ora 10–12: ceasul cu patru cifre este cel mai lat și nu are voie să atingă nimic.
+if [ -n "${CI:-}" ]; then
+  O=$((10 - 10#$(date -u +%H))); [ $O -ge -12 ] || O=$((O + 24)); Z="Etc/GMT$([ $O -gt 0 ] && echo "-$O" || echo "+$((-O))")"
+  sudo ln -sf "/var/db/timezone/zoneinfo/$Z" /etc/localtime; echo "Fus orar: $Z, $(date +%H:%M)"
+fi
 xcrun simctl boot "$D"; lim 420 xcrun simctl bootstatus "$D" -b >/dev/null || echo "bootstatus a expirat"
 lim 180 xcrun simctl install "$D" "$APP"
 DATE="$(xcrun simctl get_app_container "$D" "$ID" data)/Documents"

@@ -91,9 +91,9 @@ extension Putere { var desen: String { ["ic_magnet", "ic_casca", "ic_aurDublu", 
 extension Cufar { var desen: String { self == .diamant ? "ic_cufar_2" : self == .zilnic ? "ic_cufar_1" : "ic_cufar_0" } }
 /// Pictogramă și sumă. Când nu ajunge, suma este roșie.
 struct Pret: View {
-    let fel: Moneda2, n: Int; var m: CGFloat = 14; var lipsa = false; var culoare: Color? = nil; var plus = false
+    let fel: Moneda2, n: Int; var m: CGFloat = 14; var lipsa = false; var culoare: Color? = nil; var plus = false; var semn: CGFloat? = nil
     var body: some View {
-        HStack(spacing: 3) { Pictograma(fel: fel, m: m); Text((plus ? "+" : "") + numar(n)).font(.lux(m, .bold)).monospacedDigit().foregroundStyle(lipsa ? Lux.pericol : culoare ?? Lux.text) }.lineLimit(1).fixedSize()
+        HStack(spacing: semn == nil ? 3 : 2) { Pictograma(fel: fel, m: semn ?? m); Text((plus ? "+" : "") + numar(n)).font(.lux(m, .bold)).monospacedDigit().foregroundStyle(lipsa ? Lux.pericol : culoare ?? Lux.text) }.lineLimit(1).fixedSize()
     }
 }
 /// Ce ai strâns, într-o capsulă închisă. Fiecare ecran arată numai banii de care are nevoie.
@@ -101,9 +101,9 @@ struct Capsula: View {
     let p: Progres; var feluri: [Moneda2] = [.aur, .diamant]
     private func cat(_ f: Moneda2) -> Int { switch f { case .aur: p.aur; case .diamant: p.diamante; case .cheie: p.chei; case .fragment: p.fragmente } }
     var body: some View {
-        let cifre = feluri.reduce(0) { $0 + numar(cat($1)).count }, lung = cifre > 7      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas
-        HStack(spacing: cifre > 9 ? 4 : lung ? 6 : 8) { ForEach(feluri, id: \.self) { Pret(fel: $0, n: cat($0), m: lung ? 13 : 14) } }
-            .padding(.horizontal, lung ? 6 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
+        let cifre = feluri.reduce(0) { $0 + numar(cat($1)).count }, lung = cifre > 7, plin = cifre > 9      // sumele lungi se strâng puțin, ca să nu ajungă sub ceas nici la 12:30
+        HStack(spacing: plin ? 4 : lung ? 6 : 8) { ForEach(feluri, id: \.self) { Pret(fel: $0, n: cat($0), m: lung ? 13 : 14, semn: plin ? 11 : nil) } }
+            .padding(.horizontal, plin ? 5 : lung ? 6 : 9).frame(height: 26).background(Capsule().fill(Lux.panou.opacity(0.9)).overlay(Capsule().strokeBorder(Lux.contur, lineWidth: 1)))
     }
 }
 struct Cartonas<C: View>: View {

@@ -37,6 +37,7 @@ enum Captura {
         let c = intreg("costum") ?? 0; p.costume[p.personaj][c] = true; p.costumAles[p.personaj] = c
         p.aur = 4860 * (l + 1); p.diamante = 37 + 60 * l; p.chei = 6; p.fragmente = 24; p.niveluri = [4, 3, 3, 2, 1]; p.seturi = 7; p.misiuni[0].progres = 6; p.misiuni[1].progres = 150; p.recordScor = 48_210; p.recordMetri = 1874; p.curse = 63
         if d.bool(forKey: "sarac") { p.aur = 120 }
+        if d.bool(forKey: "plin") { p.aur = 99_999; p.diamante = 9_999 }
         let n = intreg("nivel")
         for f in Facilitate.toate where f.lume.rawValue <= l { for i in f.parti.indices { p.cladiri[f.id][i] = n ?? (f.lume.rawValue < l ? 5 : [3, 2, 4, 1, 3, 2][i]) } }
         if tot { for f in Facilitate.toate { for i in f.parti.indices { p.cladiri[f.id][i] = 5 } }; p.prestigiu = 3; p.diamante = 640 }

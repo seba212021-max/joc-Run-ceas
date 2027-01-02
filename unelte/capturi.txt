@@ -78,5 +78,11 @@ nume-arici|10|-ecran personaje -lume 3 -personaj 3 -proba 3
 nume-triton|10|-ecran personaje -lume 6 -personaj 6 -proba 3
 nume-arheolog|10|-ecran personaje -lume 7 -personaj 7
 lume-gata-8|9|-ecran cladiri -lume 8 -nivel 5
+# cele mai lungi sume, lângă ora cu patru cifre
+plin-acasa|10|-lume 9 -plin 1
+plin-cladiri|10|-ecran cladiri -lume 9 -facilitate 3 -plin 1
+plin-personaje|10|-ecran personaje -lume 3 -personaj 3 -plin 1
+plin-puteri|9|-ecran puteri -plin 1
+plin-rezumat|14|-ecran cursa -bot 1 -lume 9 -personaj 9 -samanta 11 -salt 74 -stare rezumat -plin 1
 # 125 de schimbări de ecran la rând
 plimbare|50|-plimba 1
