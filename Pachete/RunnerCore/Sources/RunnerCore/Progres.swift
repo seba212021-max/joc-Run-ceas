@@ -125,6 +125,7 @@ public struct Progres: Codable, Equatable, Sendable {
     public mutating func terminaLucrari(acum: Double) -> Int {
         var n = 0
         for f in Facilitate.toate { for i in f.parti.indices where santiere[f.id][i] > 0 {
+            guard cladiri[f.id][i] < Economie.niveluriParte else { santiere[f.id][i] = 0; continue }      // e deja la maximum
             // dacă ceasul a fost dat înapoi, lucrarea nu poate dura mai mult decât la început
             let d = Economie.durataParte(f, nivel: cladiri[f.id][i])
             if santiere[f.id][i] > acum + d { santiere[f.id][i] = acum + d }

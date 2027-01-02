@@ -49,7 +49,7 @@ enum Captura {
         if d.bool(forKey: "asteapta") {
             let acum = Magazin.acum
             p.urmatorulGratuit = acum + 21_500; p.ziCufar = Magazin.zi; p.ziProvocare = Magazin.zi; p.chei = 0; p.fragmente = 0; p.aur = 120; p.diamante = 3
-            if let f = Facilitate.din(p.lume).first { p.santiere[f.id][1] = acum + 2390 }
+            if n == nil, let f = Facilitate.din(p.lume).first { p.santiere[f.id][1] = acum + 2390 }
         }
     }
     /// Aleargă fără desenare până apare ceva anume; cursa se oprește apoi pe loc, ca poza să fie aceeași de fiecare dată.

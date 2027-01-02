@@ -184,10 +184,10 @@ struct RandImbunatatire: View {
             case .rebirth: joc.ecran = .insigne
             }
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: semn).font(.lux(16)).foregroundStyle(Lux.aur).frame(width: 24)
+            HStack(spacing: 4) {
+                Image(systemName: semn).font(.lux(16)).foregroundStyle(Lux.aur).frame(width: 20)
                 VStack(alignment: .leading, spacing: 0) { Text(nume).font(.lux(14)).lineLimit(1).minimumScaleFactor(0.93); Text(detaliu).font(.lux(13, .medium)).foregroundStyle(Lux.stins).lineLimit(1) }
-                Spacer(minLength: 2); pret
+                Spacer(minLength: 0); pret
             }.padding(.horizontal, 10).frame(minHeight: 48)
         }.buttonStyle(ButonDiscret(raza: 18))
     }

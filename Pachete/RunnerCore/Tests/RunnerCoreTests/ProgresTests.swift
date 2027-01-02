@@ -59,6 +59,45 @@ final class ProgresTests: XCTestCase {
         XCTAssertEqual(p.cladiri.count, 23); XCTAssertEqual(p.niveluri, [10, 1, 1, 1, 1]); XCTAssertEqual(p.costumAles[0], 0)
     }
 
+    /// O lucrare rămasă pornită la o parte terminată se închide, nu oprește jocul.
+    func testLucrareLaMaximum() {
+        var p = Progres(); p.cladiri[0][1] = 5; p.santiere[0][1] = 5000
+        XCTAssertEqual(p.terminaLucrari(acum: 10), 0); XCTAssertEqual(p.cladiri[0][1], 5); XCTAssertFalse(p.seLucreaza(Facilitate.toate[0], 1))
+    }
+
+    /// Un jucător care apasă orice, oricând, cu ceasul mutat înainte și înapoi: nimic nu iese din limite și orice stare se salvează la fel.
+    func testApasariLaIntamplare() throws {
+        for samanta in 0..<20 as Range<UInt64> {
+            var p = Progres(), z = Zar(samanta + 1), acum = 1_800_000_000.0, renasteri = 0
+            func n(_ k: Int) -> Int { Int(z.urmator() % UInt64(k)) }
+            for pas in 0..<15_000 {
+                let aici = Facilitate.din(Lume(rawValue: p.lumi - 1)!), f = n(4) == 0 ? Facilitate.toate[n(23)] : aici[n(aici.count)], i = n(f.parti.count), zi = Int(acum / 86_400)
+                switch n(15) {
+                case 0: p.primeste(Recompensa(aur: n(40_000), diamante: n(60), chei: n(4), fragmente: n(30)))
+                case 1, 2, 3: _ = p.construieste(f, i, acum: acum)
+                case 4: _ = p.construiestePremium(f, i)
+                case 5: _ = p.grabeste(f, i, acum: acum)
+                case 6: acum += Double(n(7200))
+                case 7: if n(20) == 0 { acum -= Double(n(200_000)) }
+                case 8: if p.deschideLumea() != nil { XCTAssertLessThanOrEqual(p.lumi, 10) }
+                case 9: if p.rebirth() != nil { renasteri += 1 }
+                case 10: _ = p.amelioreaza(Putere.allCases[n(5)])
+                case 11: _ = p.alegeLume(Lume(rawValue: n(10))!); _ = p.alegePersonaj(n(12) - 1); _ = p.costum(n(10), n(4))
+                case 12: _ = p.deschide(Cufar.allCases[n(4)], acum: acum, zi: zi, zar: &z)
+                case 13: _ = p.platesteContinuare(n(4))
+                default: p.terminaLucrari(acum: acum)
+                }
+                // tot ce citesc ecranele
+                for a in p.posibileAcum { XCTAssertGreaterThanOrEqual(a.aur, 0) }
+                _ = p.urmatoareaTinta; _ = p.costRebirth; _ = p.costPremium(f, i); _ = p.costGrabire(f, i, acum: acum); _ = p.pregatire(samanta: 1)
+                XCTAssert(p.aur >= 0 && p.diamante >= 0 && p.chei >= 0 && p.fragmente >= 0 && (1...10).contains(p.lumi) && p.lume.rawValue < p.lumi && p.personaj < p.personaje, "sămânța \(samanta), pasul \(pas)")
+                XCTAssert(p.cladiri[f.id].allSatisfy { (0...5).contains($0) }, "sămânța \(samanta), pasul \(pas)")
+                if pas % 200 == 0 { XCTAssertEqual(try Salvare.citeste(Salvare.scrie(p)), p) }
+            }
+            XCTAssertGreaterThan(renasteri, 0, "sămânța \(samanta) nu a ajuns la rebirth")
+        }
+    }
+
     func testNumarulDeFacilitati() {
         XCTAssertEqual(Lume.allCases.map { Facilitate.din($0).count }, [1, 1, 1, 2, 2, 2, 3, 3, 3, 5])
         XCTAssertEqual(Set(Facilitate.toate.map(\.nume)).count, 23)
