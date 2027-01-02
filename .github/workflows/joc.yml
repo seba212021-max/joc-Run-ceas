@@ -150,3 +150,18 @@ jobs:
           $r = cmd /c "`"$env:JOC_FOLDER\Instaleaza.cmd`" < nul" 2>&1 | Out-String; $r
           if ($r -notmatch 'este stricat') { throw 'Nu a vazut fisierul stricat' }
           exit 0
+      # Exact ce face utilizatorul: un folder gol, deschis în PowerShell, și comanda din README, cu versiunea publicată.
+      - name: Comanda adevărată, într-un folder gol
+        shell: powershell
+        run: |
+          Remove-Item Env:JOC_SURSA
+          $d = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'Folder gol')).FullName; Set-Location -LiteralPath $d
+          $env:JOC_FOLDER = $PWD; irm https://raw.githubusercontent.com/${{ github.repository }}/verificare/descarca.ps1 | iex
+          foreach ($f in 'JocCeas.ipa', 'Instaleaza.cmd', 'Reinnoieste.cmd', 'CITESTE.txt', 'Setari', 'Proiect\CLAUDE.md', 'Proiect\Joc\Joc.xcodeproj\project.pbxproj', 'Proiect\Pachete\RunnerCore\Package.swift') {
+            if (-not (Test-Path -LiteralPath (Join-Path $d $f))) { throw "Lipseste $f" }
+          }
+          $m = @(Get-ChildItem Proiect\Joc\Resurse\Modele -Recurse -File).Count; $s = @(Get-ChildItem Proiect\Joc\Resurse\Sunete -Recurse -File).Count
+          "$m modele, $s sunete"; if ($m -lt 1000 -or $s -lt 50) { throw 'Lipsesc resurse' }
+          $r = cmd /c "`".\Instaleaza.cmd`" < nul" 2>&1 | Out-String; $r
+          if ($LASTEXITCODE -ne 0 -or $r -notmatch 'Jocul este intreg') { throw 'Instaleaza nu a mers' }
+          exit 0

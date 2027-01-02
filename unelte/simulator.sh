@@ -38,4 +38,6 @@ lanseaza; sleep 12; lim 60 xcrun simctl io "$D" screenshot "$OUT/dupa-actualizar
 lim 90 xcrun simctl spawn "$D" log show --last 15m --predicate 'process == "JocCeas"' 2>/dev/null | grep -iE 'shader|scenekit|metal|fatal' | grep -iE 'error|fail|fatal' | sort -u -k4 | head -20 > "$OUT/erori.txt" || true
 if [ -s "$OUT/erori.txt" ]; then cat "$OUT/erori.txt"; else rm -f "$OUT/erori.txt"; fi
 xcrun simctl delete "$D"
+C=$(find ~/Library/Logs/DiagnosticReports -name 'JocCeas*' -newer "$OUT/prima-pornire-1.png" 2>/dev/null || true)
+[ -z "$C" ] && echo "Nicio oprire neașteptată a jocului" || { echo "Jocul s-a oprit: $C"; head -c 3000 "$(head -1 <<< "$C")"; exit 1; }
 [ ! -f "$OUT/erori.txt" ]

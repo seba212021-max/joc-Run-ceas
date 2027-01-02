@@ -66,3 +66,17 @@ personaje-sarac|10|-ecran personaje -lume 4 -personaj 2 -proba 2 -sarac 1
 cufar-deschis|8|-ecran cufere -cufar 2
 lumi-toate|9|-ecran lumi -progres tot
 hot-1|14|-ecran cursa -bot 1 -lume 1 -personaj 1 -samanta 11 -pana hot -inca 1
+# nume lungi, lângă săgeți
+nume-ferestre|10|-ecran cladiri -parte 2
+nume-paznic|10|-ecran cladiri -lume 2 -parte 2
+nume-observator|10|-ecran cladiri -lume 5
+nume-lava|10|-ecran cladiri -lume 6 -parte 5
+nume-tabara|10|-ecran cladiri -lume 7 -facilitate 1
+nume-paratraznet|10|-ecran cladiri -lume 8 -facilitate 2 -parte 2
+nume-sera|10|-ecran cladiri -lume 9 -facilitate 3
+nume-arici|10|-ecran personaje -lume 3 -personaj 3 -proba 3
+nume-triton|10|-ecran personaje -lume 6 -personaj 6 -proba 3
+nume-arheolog|10|-ecran personaje -lume 7 -personaj 7
+lume-gata-8|9|-ecran cladiri -lume 8 -nivel 5
+# 125 de schimbări de ecran la rând
+plimbare|50|-plimba 1
