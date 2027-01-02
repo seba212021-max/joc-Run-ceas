@@ -30,7 +30,7 @@ enum Captura {
         if activa, let f = d.string(forKey: "fara") { Grafica.faraCele(f) }
     }
     /// Un progres de probă: „nou”, „mijloc” sau „tot”.
-    static func progres(_ p: inout Progres) {
+    @MainActor static func progres(_ p: inout Progres) {
         guard activa else { return }
         p = Progres(); p.tutorialFacut = true; p.setari.calitateMasurata = 2; p.setari.sunet = false; p.setari.muzica = false
         let l = intreg("lume") ?? 0, tot = d.string(forKey: "progres") == "tot", gol = d.string(forKey: "progres") == "nou"
