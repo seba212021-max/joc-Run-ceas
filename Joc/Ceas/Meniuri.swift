@@ -62,16 +62,16 @@ struct Meniu: View {
     var body: some View {
         let p = joc.p
         Pagina(joc: joc, titlu: "Menu", inapoi: .acasa, bani: []) {
-            // starea de pe plăci se schimbă singură: „în 3 h” ajunge la „Gata”
+            // starea de pe plăci se schimbă singură: „3 h” ajunge la „Ready”
             TimelineView(.periodic(from: .now, by: 20)) { _ in
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible())], spacing: 7) {
                     Placa("Build", "hammer.fill", .cladiri, p.sePoateConstrui, santier(p) ?? "\(Int(p.gata(p.lume) * 100))%")
-                    Placa("Chests", "shippingbox.fill", .cufere, Self.cufarGata(p), "in \(durata(max(1, p.urmatorulGratuit - Magazin.acum)))")
+                    Placa("Chests", "shippingbox.fill", .cufere, Self.cufarGata(p), durataScurta(max(1, p.urmatorulGratuit - Magazin.acum)))
                     Placa("Missions", "checklist", .misiuni, false, "\(p.misiuni.filter(\.gata).count)/\(p.misiuni.count)")
                     Placa("Power-ups", "bolt.fill", .puteri, Self.putereGata(p), "\(p.niveluri.reduce(0, +) - p.niveluri[Putere.scorDublu.rawValue])/40")
                     Placa("Characters", "figure.run", .personaje, false, "\(p.personaje)/10")
                     Placa("Worlds", "globe.europe.africa.fill", .lumi, p.costLumeUrmatoare.map { $0 <= p.diamante } ?? false, "\(p.lumi)/10")
-                    Placa("Challenges", "flag.checkered", .provocari, p.ziProvocare != Magazin.zi, "tomorrow")
+                    Placa("Challenges", "flag.checkered", .provocari, p.ziProvocare != Magazin.zi, "Done")
                     Placa("Rebirth", "sparkles", .insigne, p.costRebirth.map { $0 <= p.diamante } ?? false, "x\(p.prestigiu + 1)")
                 }
             }
@@ -81,7 +81,7 @@ struct Meniu: View {
     /// Cât mai durează până se termină prima lucrare.
     private func santier(_ p: Progres) -> String? {
         let t = p.santiere.joined().filter { $0 > Magazin.acum }.min()
-        return t.map { "in \(durata($0 - Magazin.acum))" }
+        return t.map { durataScurta($0 - Magazin.acum) }
     }
     private func Placa(_ t: String, _ s: String, _ e: Ecran, _ gata: Bool, _ stare: String) -> some View {
         Button { joc.apasa(); joc.ecran = e } label: {
@@ -262,7 +262,7 @@ struct Lumi: View {
 
 struct Puteri: View {
     let joc: Joc
-    @State private var deschis: Putere?
+    @State private var deschis: Putere? = Captura.detalii ? .magnet : nil
     var body: some View {
         let p = joc.p, prima = Putere.allCases.first { gata($0, p) }
         Pagina(joc: joc, titlu: "Power-ups", bani: [.aur, .fragment]) {
@@ -324,7 +324,7 @@ struct CufarDeschis: View {
 struct Cufere: View {
     let joc: Joc
     @State private var castig: (Recompensa, Cufar)?
-    @State private var deschis: Cufar?
+    @State private var deschis: Cufar? = Captura.detalii ? .gratuit : nil
     var body: some View {
         let p = joc.p
         ZStack {
@@ -380,7 +380,7 @@ struct Misiuni: View {
 
 struct Provocari: View {
     let joc: Joc
-    @State private var deschis = -1
+    @State private var deschis = Captura.detalii ? 0 : -1
     var body: some View {
         let p = joc.p, facut = p.ziProvocare == Magazin.zi, m = p.recordContratimp[p.lume.rawValue]
         Pagina(joc: joc, titlu: "Challenges", bani: []) {
@@ -420,7 +420,7 @@ struct DesenInsigna: View {
 struct Insigne: View {
     let joc: Joc
     @State private var sigur = false
-    @State private var deschis = false
+    @State private var deschis = Captura.detalii
     var body: some View {
         let p = joc.p, urm = Insigna(p.prestigiu + 1)
         Pagina(joc: joc, titlu: "Rebirth", bani: [.diamant]) {

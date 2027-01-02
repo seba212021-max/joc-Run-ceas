@@ -184,7 +184,7 @@ struct RandImbunatatire: View {
             case .rebirth: joc.ecran = .insigne
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: semn).font(.lux(16)).foregroundStyle(Lux.aur).frame(width: 24)
                 VStack(alignment: .leading, spacing: 0) { Text(nume).font(.lux(14)).lineLimit(1).minimumScaleFactor(0.93); Text(detaliu).font(.lux(13, .medium)).foregroundStyle(Lux.stins).lineLimit(1) }
                 Spacer(minLength: 2); pret
@@ -195,8 +195,8 @@ struct RandImbunatatire: View {
     private var nume: String { switch i { case .parte(let f, let q, _): Facilitate.toate[f].parti[q]; case .putere(let q, _, _): q.nume; case .lumeNoua(let l, _): l.nume; case .rebirth: "Rebirth" } }
     private var detaliu: String {
         switch i {
-        case .parte(let f, let q, _): let n = joc.p.cladiri[f][q], d = Economie.durataParte(Facilitate.toate[f], nivel: n); return "level \(n + 1)" + (d > 0 ? " · \(durata(d))" : "")
-        case .putere(let q, _, _): let n = joc.p.niveluri[q.rawValue]; return "level \(n + 1)"
+        case .parte(let f, let q, _): let n = joc.p.cladiri[f][q], d = Economie.durataParte(Facilitate.toate[f], nivel: n); return "Lv \(n + 1)" + (d > 0 ? " · \(durata(d))" : "")
+        case .putere(let q, _, _): let n = joc.p.niveluri[q.rawValue]; return "Lv \(n + 1)"
         case .lumeNoua: return "new world!"
         case .rebirth: return "gold x\(joc.p.prestigiu + 2)"
         }

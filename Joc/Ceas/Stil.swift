@@ -53,6 +53,8 @@ func numar(_ n: Int) -> String {
     let (v, s) = n < 1_000_000 ? (Double(n) / 1000, "K") : n < 1_000_000_000 ? (Double(n) / 1e6, "M") : (Double(n) / 1e9, "B")
     return (v < 100 ? String(format: "%.1f", v) : String(format: "%.0f", v)) + s
 }
+/// Pentru plăcile din meniu, unde încap numai câteva litere: „40 min”, „6 h”.
+func durataScurta(_ s: Double) -> String { let m = Int((s / 60).rounded(.up)); return m < 60 ? durata(s) : "\(Int((Double(m) / 60).rounded())) h" }
 /// „2 min”, „1 h 20 min”.
 func durata(_ s: Double) -> String {
     let m = Int((s / 60).rounded(.up)); if s < 60 { return "\(max(1, Int(s.rounded(.up)))) s" }

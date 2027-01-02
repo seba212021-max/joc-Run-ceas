@@ -19,6 +19,8 @@ enum Captura {
     /// A câta schimbare de ecran a plimbării este pe ecran; -1 în afara ei. Citit de pe firul de randare, numai ca reper.
     nonisolated(unsafe) static var pas = -1
     static let proba = intreg("proba")
+    /// Deschide de la început primul text cu detalii de pe ecran.
+    static let detalii = activa && d.bool(forKey: "detalii")
     static let hudSK = activa && d.string(forKey: "hud") == "sk"
     static let secunde = activa ? d.double(forKey: "masoara") : 0, lumeTest = intreg("lume").flatMap { Lume(rawValue: $0) }
     static let folder: URL? = activa ? .temporaryDirectory.appending(path: "captura") : nil
@@ -41,7 +43,14 @@ enum Captura {
         let n = intreg("nivel")
         for f in Facilitate.toate where f.lume.rawValue <= l { for i in f.parti.indices { p.cladiri[f.id][i] = n ?? (f.lume.rawValue < l ? 5 : [3, 2, 4, 1, 3, 2][i]) } }
         if tot { for f in Facilitate.toate { for i in f.parti.indices { p.cladiri[f.id][i] = 5 } }; p.prestigiu = 3; p.diamante = 640 }
+        if let r = intreg("prestigiu") { p.prestigiu = r }
         if n == nil, !tot, let f = Facilitate.din(p.lume).first { p.santiere[f.id][1] = Date().timeIntervalSince1970 + 95 }
+        // totul în așteptare: cufere, provocare, o lucrare lungă, fără bani
+        if d.bool(forKey: "asteapta") {
+            let acum = Magazin.acum
+            p.urmatorulGratuit = acum + 21_500; p.ziCufar = Magazin.zi; p.ziProvocare = Magazin.zi; p.chei = 0; p.fragmente = 0; p.aur = 120; p.diamante = 3
+            if let f = Facilitate.din(p.lume).first { p.santiere[f.id][1] = acum + 2390 }
+        }
     }
     /// Aleargă fără desenare până apare ceva anume; cursa se oprește apoi pe loc, ca poza să fie aceeași de fiecare dată.
     static func cauta(_ s: Partida) -> Bool {

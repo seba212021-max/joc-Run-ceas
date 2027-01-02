@@ -84,5 +84,20 @@ plin-cladiri|10|-ecran cladiri -lume 9 -facilitate 3 -plin 1
 plin-personaje|10|-ecran personaje -lume 3 -personaj 3 -plin 1
 plin-puteri|9|-ecran puteri -plin 1
 plin-rezumat|14|-ecran cursa -bot 1 -lume 9 -personaj 9 -samanta 11 -salt 74 -stare rezumat -plin 1
+plin-rezumat-2|14|-ecran cursa -bot 1 -lume 9 -personaj 9 -samanta 11 -salt 74 -stare rezumat -plin 1 -nivel 4 -prestigiu 3
+# nimic de cumpărat, totul în așteptare
+astept-acasa|10|-lume 9 -asteapta 1
+astept-meniu|9|-ecran meniu -lume 9 -asteapta 1
+astept-meniu-jos|9|-ecran meniu -lume 9 -asteapta 1 -jos 1
+astept-cladiri|10|-ecran cladiri -lume 9 -facilitate 0 -parte 1 -asteapta 1
+astept-cufere|9|-ecran cufere -asteapta 1
+astept-provocari|9|-ecran provocari -asteapta 1
+astept-rezumat|14|-ecran cursa -bot 1 -lume 9 -personaj 9 -samanta 11 -salt 20 -stare rezumat -asteapta 1
+astept-lume|9|-ecran cladiri -lume 8 -nivel 5 -asteapta 1
+# textele cu detalii, deschise
+detalii-puteri|9|-ecran puteri -detalii 1
+detalii-cufere|9|-ecran cufere -detalii 1
+detalii-provocari|9|-ecran provocari -detalii 1
+detalii-rebirth|9|-ecran insigne -progres tot -detalii 1
 # 125 de schimbări de ecran la rând
 plimbare|50|-plimba 1
